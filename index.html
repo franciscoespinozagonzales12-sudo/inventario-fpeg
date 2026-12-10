@@ -93,8 +93,8 @@ textarea{min-height:70px;resize:vertical}
 {
 /* ======================= CONFIGURACIÓN ======================= */
 const API = 'https://script.google.com/macros/s/AKfycbxtuNKYyELG7mPReZgIQLOK1oZBjWFGOSoL-g7PtKUkQLoGYEjQ6V3tXHR-LucJuou0/exec';
-const VERSION = 'INV-FPEG v1 · 10/12/2026';
-const MIN_FOTOS = 2, MAX_FOTOS = 6;
+const VERSION = 'INV-FPEG v1.1 · 10/12/2026';
+const MIN_FOTOS = 2, MAX_FOTOS = 4;
 const LIBS = {
   ExcelJS: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
   JSZip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
@@ -344,10 +344,10 @@ async function fichaCon(i, q) {
   cab(cod, SES.nombre, true);
   const previo = (await allOf('regs')).find(x => x.codigo === cod);
   const bj = bajaDe(cod);
-  const st = { ubic: null, usu: null, estado: null, sit: null, fotos: [], mini: [] };
+  const st = { ubic: null, usu: null, estado: null, sit: null, fotos: [], mini: [], fotoT: [] };
   const inv = INV_COLS.slice(0, 2).map(([c, t]) => `<dt>${t[0].toUpperCase() + t.slice(1)}</dt><dd>${esc(val(r[c]) || '—')}</dd>`).join('');
   $('#app').innerHTML = `
-  ${previo ? `<div class="alert warn"><h3>Ya fue inventariado</h3>${esc(previo.fecha)} en ${esc(previo.sesNom)}. Si lo guardas otra vez quedará repetido.</div>` : ''}
+  ${previo ? `<div class="alert warn"><h3>Ya fue inventariado</h3>${esc(previo.fecha)} en ${esc(previo.sesNom)}, por ${esc(previo.invNom || previo.inv)}. Si lo guardas otra vez quedará repetido.</div>` : ''}
   ${bj ? bajaHTML(bj) : ''}
   <div class="card"><span class="badge">Hallado por: ${esc(halladoPor(r, q))}</span>
   <h2>${esc(r[F.desc])}</h2>
@@ -360,22 +360,22 @@ async function fichaCon(i, q) {
    <div style="margin-top:12px"><div class="siga">Estado SIGA: <b>${esc(r[F.estado] || '—')}</b> · ¿cómo lo encuentras?</div><div class="chips" data-g="estado">${ESTADOS.map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div></div>
    ${bj ? `<div style="margin-top:12px"><div class="siga">Situación del bien de baja</div><div class="chips" data-g="sit">${['Se sigue usando', 'Guardado', 'Para retirar'].map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div></div>` : ''}
   </div></div>
-  <div class="card"><b>Fotos</b> <span class="mut" id="fc">0/${MIN_FOTOS} obligatorias</span><div class="fotos" id="fg"></div>
+  <div class="card"><b>Fotos</b> <span class="mut" id="fc">0 · mínimo ${MIN_FOTOS}, máximo ${MAX_FOTOS}</span><div class="fotos" id="fg"></div>
   <label for="ob">Observación</label><textarea id="ob" placeholder="Lo que se ve: daños, falta etiqueta, etc."></textarea>
   <label for="no">Nota (opcional)</label><textarea id="no" placeholder="Recordatorio para la oficina"></textarea>
   <button class="btn" id="gs" disabled>Guardar y siguiente</button></div>`;
   chipsGrupo(st, () => { $('#ubicR').classList.toggle('hidden', st.ubic !== '0'); $('#usuR').classList.toggle('hidden', st.usu !== '0'); valida(); });
   const valida = () => {
     const ok = st.fotos.length >= MIN_FOTOS && st.ubic !== null && st.usu !== null && st.estado && (!bj || st.sit);
-    $('#gs').disabled = !ok; $('#fc').textContent = st.fotos.length + '/' + MIN_FOTOS + ' obligatorias';
+    $('#gs').disabled = !ok; $('#fc').textContent = st.fotos.length + ' · mínimo ' + MIN_FOTOS + ', máximo ' + MAX_FOTOS;
   };
   galeria(st, valida);
   $('#gs').onclick = async () => {
     $('#gs').disabled = true; CFG.n++; await kvSet('cfg', CFG);
-    const reg = { id: CFG.ini + '-' + pad(CFG.n, 4) + '-' + Date.now().toString(36), n: CFG.n, t: Date.now(), fecha: ahora(), ses: SES.id, sesNom: SES.nombre, lugar: SES.lugar || '', modo: SES.modo, tipo: 'con', inv: CFG.ini,
+    const reg = { id: CFG.ini + '-' + pad(CFG.n, 4) + '-' + Date.now().toString(36), n: CFG.n, t: Date.now(), fecha: ahora(), ses: SES.id, sesNom: SES.nombre, lugar: SES.lugar || '', modo: SES.modo, tipo: 'con', inv: CFG.ini, invNom: CFG.nombre, invUsu: CFG.usuario,
       codigo: cod, clave: q, hallado: halladoPor(r, q), desc: r[F.desc], marca: val(r[F.marca]), modelo: val(r[F.modelo]), serie: val(r[F.serie]), i25: val(r[F.i25]), i24: val(r[F.i24]), color: val(r[F.color]),
       dep: r[F.dep], resp: r[F.resp], ubicS: val(r[F.ubic]), ubicOk: st.ubic === '1', ubicR: $('#ubicR').value.trim(), usuS: val(r[F.usuario]), usuOk: st.usu === '1', usuR: $('#usuR').value.trim(),
-      estS: r[F.estado], estado: st.estado, baja: bj ? { res: bj[5], fecha: bj[6], causal: bj[7], sit: st.sit } : null, obs: $('#ob').value.trim(), nota: $('#no').value.trim(), fotos: st.fotos, mini: st.mini };
+      estS: r[F.estado], estado: st.estado, baja: bj ? { res: bj[5], fecha: bj[6], causal: bj[7], sit: st.sit } : null, obs: $('#ob').value.trim(), nota: $('#no').value.trim(), fotos: st.fotos, mini: st.mini, fotoT: st.fotoT };
     await put('regs', reg); toast('Guardado ✔ ' + cod); pila.pop(); trabajo();
   };
 }
@@ -395,9 +395,9 @@ async function achicar(file, max, q) {
 function galeria(st, cb) {
   const g = $('#fg');
   const pinta = () => {
-    g.innerHTML = st.mini.map((m, i) => `<div class="ph" style="background-image:url(${URL.createObjectURL(m)})"><button data-x="${i}" aria-label="Quitar foto">×</button></div>`).join('') + (st.fotos.length < MAX_FOTOS ? '<button class="add" id="fa">+ Foto</button>' : '');
-    g.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { st.fotos.splice(+b.dataset.x, 1); st.mini.splice(+b.dataset.x, 1); pinta(); cb(); });
-    const a = $('#fa'); if (a) a.onclick = () => { const f = $('#fileIn'); f.value = ''; f.onchange = async () => { const x = f.files[0]; if (!x) return; toast('Procesando foto…', 1200); st.fotos.push(await achicar(x, 1280, .72)); st.mini.push(await achicar(x, 320, .7)); pinta(); cb(); }; f.click(); };
+    g.innerHTML = st.mini.map((m, i) => `<div><div class="ph" style="background-image:url(${URL.createObjectURL(m)})"><button data-x="${i}" aria-label="Quitar foto">×</button></div><div class="mut" style="font-size:12px;text-align:center">${esc(st.fotoT[i] || '')}</div></div>`).join('') + (st.fotos.length < MAX_FOTOS ? '<button class="add" id="fa">+ Foto</button>' : '');
+    g.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { st.fotos.splice(+b.dataset.x, 1); st.mini.splice(+b.dataset.x, 1); st.fotoT.splice(+b.dataset.x, 1); pinta(); cb(); });
+    const a = $('#fa'); if (a) a.onclick = () => { const f = $('#fileIn'); f.value = ''; f.onchange = async () => { const x = f.files[0]; if (!x) return; toast('Procesando foto…', 1200); st.fotos.push(await achicar(x, 1280, .72)); st.mini.push(await achicar(x, 320, .7)); st.fotoT.push(ahora()); pinta(); cb(); }; f.click(); };
   };
   pinta();
 }
@@ -406,7 +406,7 @@ function galeria(st, cb) {
 async function formSin(pre = {}) {
   cab('Registrar sin código', SES.nombre, true);
   const corr = CFG.ini + '-' + SES.modo + '-' + pad((CFG.corr[SES.modo] || 0) + 1, 3);
-  const st = { estado: null, sit: null, fotos: [], mini: [], color: new Set() };
+  const st = { estado: null, sit: null, fotos: [], mini: [], fotoT: [], color: new Set() };
   const bj = pre.baja;
   $('#app').innerHTML = `${bj ? bajaHTML(bj) : ''}
   <div class="card"><span class="badge">Correlativo ${esc(corr)}</span>
@@ -420,10 +420,10 @@ async function formSin(pre = {}) {
   <label>Estado *</label><div class="chips" data-g="estado">${ESTADOS.map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div>
   ${bj ? `<label>Situación del bien de baja *</label><div class="chips" data-g="sit">${['Se sigue usando', 'Guardado', 'Para retirar'].map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div>` : ''}
   </div>
-  <div class="card"><b>Fotos</b> <span class="mut" id="fc">0/${MIN_FOTOS} obligatorias</span><div class="fotos" id="fg"></div>
+  <div class="card"><b>Fotos</b> <span class="mut" id="fc">0 · mínimo ${MIN_FOTOS}, máximo ${MAX_FOTOS}</span><div class="fotos" id="fg"></div>
   <label for="ob">Observación</label><textarea id="ob"></textarea><label for="no">Nota (opcional)</label><textarea id="no"></textarea>
   <button class="btn" id="gs" disabled>Guardar</button></div>`;
-  const valida = () => { const ok = $('#de').value.trim() && st.estado && st.fotos.length >= MIN_FOTOS && (!bj || st.sit); $('#gs').disabled = !ok; $('#fc').textContent = st.fotos.length + '/' + MIN_FOTOS + ' obligatorias'; };
+  const valida = () => { const ok = $('#de').value.trim() && st.estado && st.fotos.length >= MIN_FOTOS && (!bj || st.sit); $('#gs').disabled = !ok; $('#fc').textContent = st.fotos.length + ' · mínimo ' + MIN_FOTOS + ', máximo ' + MAX_FOTOS; };
   chipsGrupo(st, valida); galeria(st, valida); $('#de').oninput = valida;
   $('#co').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { b.classList.toggle('on'); b.classList.contains('on') ? st.color.add(b.dataset.c) : st.color.delete(b.dataset.c); });
   $('#ss').onclick = () => { $('#se').value = 'S/S'; };
@@ -431,10 +431,10 @@ async function formSin(pre = {}) {
   $('#gs').onclick = async () => {
     $('#gs').disabled = true; CFG.corr[SES.modo] = (CFG.corr[SES.modo] || 0) + 1; CFG.n++; await kvSet('cfg', CFG);
     const c2 = CFG.ini + '-' + SES.modo + '-' + pad(CFG.corr[SES.modo], 3);
-    const reg = { id: c2 + '-' + Date.now().toString(36), n: CFG.n, t: Date.now(), fecha: ahora(), ses: SES.id, sesNom: SES.nombre, lugar: SES.lugar || '', modo: SES.modo, tipo: 'sin', inv: CFG.ini, corr: c2,
+    const reg = { id: c2 + '-' + Date.now().toString(36), n: CFG.n, t: Date.now(), fecha: ahora(), ses: SES.id, sesNom: SES.nombre, lugar: SES.lugar || '', modo: SES.modo, tipo: 'sin', inv: CFG.ini, invNom: CFG.nombre, invUsu: CFG.usuario, corr: c2,
       etiqueta: $('#et').value.trim(), desc: $('#de').value.trim().toUpperCase(), marca: $('#ma').value.trim().toUpperCase(), modelo: $('#mo').value.trim().toUpperCase(), serie: $('#se').value.trim().toUpperCase(),
       color: [...st.color].join(', '), medidas: $('#me').value.trim(), estado: st.estado, baja: bj ? { cod: bj[0], res: bj[5], fecha: bj[6], causal: bj[7], sit: st.sit } : null,
-      obs: $('#ob').value.trim(), nota: $('#no').value.trim(), fotos: st.fotos, mini: st.mini };
+      obs: $('#ob').value.trim(), nota: $('#no').value.trim(), fotos: st.fotos, mini: st.mini, fotoT: st.fotoT };
     await put('regs', reg); toast('Guardado ✔ ' + c2); pila.pop(); trabajo();
   };
 }
@@ -480,7 +480,7 @@ async function verReg(id, f) {
   const r = await tx('regs', 'readonly', s => req(s.get(id))); if (!r) return;
   const fot = r.mini.map(m => `<img src="${URL.createObjectURL(m)}" style="width:31%;border-radius:8px;margin:1%" alt="">`).join('');
   const lin = (t, v) => v ? `<dt>${t}</dt><dd>${esc(v)}</dd>` : '';
-  const d = await dialog(`<h3>${esc(r.tipo === 'con' ? r.codigo : r.corr)}</h3><div>${fot}</div><dl class="kv">${lin('Descripción', r.desc)}${lin('Marca', r.marca)}${lin('Modelo', r.modelo)}${lin('Serie', r.serie)}${lin('Lugar', r.sesNom)}${lin('Fecha', r.fecha)}${lin('Estado', r.estado)}${r.tipo === 'con' ? lin('Ubicación', r.ubicOk ? 'Coincide' : 'No coincide ' + (r.ubicR ? '→ ' + r.ubicR : '')) + lin('Usuario', r.usuOk ? 'Coincide' : 'No coincide ' + (r.usuR ? '→ ' + r.usuR : '')) : lin('Etiqueta', r.etiqueta) + lin('Color', r.color) + lin('Medidas', r.medidas)}${lin('Baja', r.baja ? r.baja.res + ' · ' + r.baja.sit : '')}${lin('Observación', r.obs)}${lin('Nota', r.nota)}</dl>`,
+  const d = await dialog(`<h3>${esc(r.tipo === 'con' ? r.codigo : r.corr)}</h3><div>${fot}</div><dl class="kv">${lin('Descripción', r.desc)}${lin('Marca', r.marca)}${lin('Modelo', r.modelo)}${lin('Serie', r.serie)}${lin('Lugar', r.sesNom)}${lin('Fecha', r.fecha)}${lin('Inventariador', (r.invNom || '') + ' (' + (r.invUsu || r.inv) + ')')}${lin('Fotos', (r.fotoT || []).map((t, k) => (k + 1) + ': ' + t).join(' · '))}${lin('Estado', r.estado)}${r.tipo === 'con' ? lin('Ubicación', r.ubicOk ? 'Coincide' : 'No coincide ' + (r.ubicR ? '→ ' + r.ubicR : '')) + lin('Usuario', r.usuOk ? 'Coincide' : 'No coincide ' + (r.usuR ? '→ ' + r.usuR : '')) : lin('Etiqueta', r.etiqueta) + lin('Color', r.color) + lin('Medidas', r.medidas)}${lin('Baja', r.baja ? r.baja.res + ' · ' + r.baja.sit : '')}${lin('Observación', r.obs)}${lin('Nota', r.nota)}</dl>`,
     [{ t: 'Borrar', cls: 'red', v: 'del' }, { t: 'Cerrar', v: 0 }]);
   if (d.v === 'del' && await confirmar('Borrar registro', 'Se borrará este registro y sus fotos del celular. No se puede deshacer.', 'Borrar', 'red')) { await del('regs', id); toast('Registro borrado'); registros(f); }
 }
@@ -506,6 +506,8 @@ async function exportar(regs, nombre, filtro) {
     const H = { font: { bold: true, color: { argb: 'FFFFFFFF' } }, fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B5D5E' } }, alignment: { vertical: 'middle', wrapText: true } };
     const hoja = (n, cols, filas) => { const ws = wb.addWorksheet(n, { views: [{ state: 'frozen', ySplit: 1 }] }); ws.columns = cols.map(([h, w]) => ({ header: h, width: w })); ws.getRow(1).eachCell(c => Object.assign(c, { style: H })); ws.getRow(1).height = 30; filas.forEach(f => { const rw = ws.addRow(f); rw.alignment = { vertical: 'top', wrapText: true }; }); ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } }; return ws; };
     const lugar = r => (r.modo === 'C' ? 'Comisión' : 'Sede');
+    const invDe = r => (r.invNom || CFG.nombre || '') + ' (' + (r.invUsu || CFG.usuario || r.inv) + ')';
+    const fT = (r, k) => (r.fotoT && r.fotoT[k]) || r.fecha;
     // RESUMEN
     const rs = wb.addWorksheet('RESUMEN'); rs.columns = [{ width: 34 }, { width: 22 }, { width: 14 }, { width: 14 }, { width: 12 }, { width: 10 }, { width: 10 }];
     rs.addRow(['INVENTARIO FPEG – RESUMEN']).font = { bold: true, size: 15, color: { argb: 'FF0B5D5E' } };
@@ -514,10 +516,10 @@ async function exportar(regs, nombre, filtro) {
     const sids = [...new Set(regs.map(r => r.ses))];
     sids.forEach(id => { const x = regs.filter(r => r.ses === id), s = sesDe(id); rs.addRow([s.nombre + (s.lugar && s.lugar !== s.nombre ? ' – ' + s.lugar : ''), s.modo === 'C' ? 'Comisión' : 'Sede', x.filter(r => r.tipo === 'con').length, x.filter(r => r.tipo === 'sin').length, x.filter(r => r.baja).length, x.length, x.reduce((a, r) => a + r.fotos.length, 0)]); });
     const tr = rs.addRow(['TOTAL', '', con.length, sin.length, bj.length, regs.length, regs.reduce((a, r) => a + r.fotos.length, 0)]); tr.font = { bold: true };
-    hoja('CON CÓDIGO', [['N°', 6], ['Fecha y hora', 16], ['Modo', 10], ['Área / lugar', 24], ['Código patrimonial', 16], ['Hallado por', 18], ['Clave buscada', 14], ['Descripción', 30], ['Marca', 14], ['Modelo', 14], ['Serie', 16], ['Inv. 2025', 11], ['Inv. 2024', 11], ['Ubicación SIGA', 16], ['¿Ubicación coincide?', 12], ['Ubicación real', 18], ['Usuario SIGA', 24], ['¿Usuario coincide?', 12], ['Usuario real', 22], ['Estado SIGA', 10], ['Estado encontrado', 11], ['N° fotos', 8], ['Observación', 30], ['Nota', 24]],
-      con.map((r, i) => [i + 1, r.fecha, lugar(r), r.sesNom, r.codigo, r.hallado, r.clave, r.desc, r.marca, r.modelo, r.serie, r.i25, r.i24, r.ubicS, r.ubicOk ? 'SÍ' : 'NO', r.ubicR, r.usuS, r.usuOk ? 'SÍ' : 'NO', r.usuR, r.estS, r.estado, r.fotos.length, r.obs, r.nota]));
-    hoja('SIN CÓDIGO', [['N°', 6], ['Correlativo', 13], ['Fecha y hora', 16], ['Modo', 10], ['Área / lugar', 24], ['Etiqueta encontrada', 16], ['Descripción', 30], ['Marca', 14], ['Modelo', 14], ['Serie', 16], ['Color', 14], ['Medidas', 16], ['Estado', 10], ['N° fotos', 8], ['Observación', 30], ['Nota', 24]],
-      sin.map((r, i) => [i + 1, r.corr, r.fecha, lugar(r), r.sesNom + (r.lugar && r.lugar !== r.sesNom ? ' – ' + r.lugar : ''), r.etiqueta, r.desc, r.marca, r.modelo, r.serie, r.color, r.medidas, r.estado, r.fotos.length, r.obs, r.nota]));
+    hoja('CON CÓDIGO', [['N°', 6], ['Fecha y hora', 16], ['Inventariador', 22], ['Modo', 10], ['Área / lugar', 24], ['Código patrimonial', 16], ['Hallado por', 18], ['Clave buscada', 14], ['Descripción', 30], ['Marca', 14], ['Modelo', 14], ['Serie', 16], ['Inv. 2025', 11], ['Inv. 2024', 11], ['Ubicación SIGA', 16], ['¿Ubicación coincide?', 12], ['Ubicación real', 18], ['Usuario SIGA', 24], ['¿Usuario coincide?', 12], ['Usuario real', 22], ['Estado SIGA', 10], ['Estado encontrado', 11], ['N° fotos', 8], ['Observación', 30], ['Nota', 24]],
+      con.map((r, i) => [i + 1, r.fecha, invDe(r), lugar(r), r.sesNom, r.codigo, r.hallado, r.clave, r.desc, r.marca, r.modelo, r.serie, r.i25, r.i24, r.ubicS, r.ubicOk ? 'SÍ' : 'NO', r.ubicR, r.usuS, r.usuOk ? 'SÍ' : 'NO', r.usuR, r.estS, r.estado, r.fotos.length, r.obs, r.nota]));
+    hoja('SIN CÓDIGO', [['N°', 6], ['Correlativo', 13], ['Fecha y hora', 16], ['Inventariador', 22], ['Modo', 10], ['Área / lugar', 24], ['Etiqueta encontrada', 16], ['Descripción', 30], ['Marca', 14], ['Modelo', 14], ['Serie', 16], ['Color', 14], ['Medidas', 16], ['Estado', 10], ['N° fotos', 8], ['Observación', 30], ['Nota', 24]],
+      sin.map((r, i) => [i + 1, r.corr, r.fecha, invDe(r), lugar(r), r.sesNom + (r.lugar && r.lugar !== r.sesNom ? ' – ' + r.lugar : ''), r.etiqueta, r.desc, r.marca, r.modelo, r.serie, r.color, r.medidas, r.estado, r.fotos.length, r.obs, r.nota]));
     hoja('DE BAJA – POR REGULARIZAR', [['N°', 6], ['Código / correlativo', 16], ['Descripción', 30], ['Serie', 16], ['Resolución de baja', 24], ['Fecha resolución', 12], ['Causal', 24], ['Situación encontrada', 16], ['Área / lugar', 24], ['Estado', 10], ['Observación', 30], ['Nota', 24]],
       bj.map((r, i) => [i + 1, r.tipo === 'con' ? r.codigo : r.corr + (r.baja.cod ? ' (' + r.baja.cod + ')' : ''), r.desc, r.serie, r.baja.res, r.baja.fecha, r.baja.causal, r.baja.sit, r.sesNom, r.estado, r.obs, r.nota]));
     const nh = []; sids.forEach(id => (sesDe(id).noHall || []).forEach(x => nh.push([x.k, x.f, sesDe(id).nombre, sin.some(r => r.etiqueta === x.k) ? 'Registrado como sin código' : 'No registrado'])));
@@ -525,11 +527,11 @@ async function exportar(regs, nombre, filtro) {
     hoja('OBSERVACIONES Y NOTAS', [['Código / correlativo', 18], ['Descripción', 30], ['Área / lugar', 24], ['Observación', 44], ['Nota', 36]],
       regs.filter(r => r.obs || r.nota).map(r => [r.tipo === 'con' ? r.codigo : r.corr, r.desc, r.sesNom, r.obs, r.nota]));
     // FOTOS (miniaturas dentro del Excel; las fotos grandes van en la carpeta /fotos)
-    const wf = hoja('FOTOS', [['Código / correlativo', 18], ['Descripción', 26], ['Archivos', 30], ['Foto 1', 22], ['Foto 2', 22], ['Foto 3', 22]], []);
+    const wf = hoja('FOTOS', [['Código / correlativo', 18], ['Descripción', 26], ['Inventariador', 22], ['Archivos y fecha/hora de cada foto', 34], ['Foto 1', 22], ['Foto 2', 22], ['Foto 3', 22], ['Foto 4', 22]], []);
     for (let i = 0; i < regs.length; i++) {
-      const r = regs[i]; const rw = wf.addRow([r.tipo === 'con' ? r.codigo : r.corr, r.desc, r.fotos.map((_, k) => 'fotos/' + fname(r) + '_' + (k + 1) + '.jpg').join('\n')]);
+      const r = regs[i]; const rw = wf.addRow([r.tipo === 'con' ? r.codigo : r.corr, r.desc, invDe(r), r.fotos.map((_, k) => 'Foto ' + (k + 1) + ': ' + fT(r, k) + '  →  fotos/' + fname(r) + '_' + (k + 1) + '.jpg').join('\n')]);
       rw.height = 120; rw.alignment = { vertical: 'top', wrapText: true };
-      for (let k = 0; k < Math.min(3, r.mini.length); k++) { const id = wb.addImage({ buffer: await buf(r.mini[k]), extension: 'jpeg' }); wf.addImage(id, { tl: { col: 3 + k + .05, row: rw.number - 1 + .05 }, ext: { width: 150, height: 150 } }); }
+      for (let k = 0; k < Math.min(4, r.mini.length); k++) { const id = wb.addImage({ buffer: await buf(r.mini[k]), extension: 'jpeg' }); wf.addImage(id, { tl: { col: 4 + k + .05, row: rw.number - 1 + .05 }, ext: { width: 150, height: 150 } }); }
       if (i % 10 === 0) p('Excel: fotos ' + (i + 1) + ' de ' + regs.length, 10 + 30 * i / regs.length);
     }
     const xls = await wb.xlsx.writeBuffer();
@@ -543,7 +545,7 @@ async function exportar(regs, nombre, filtro) {
     for (let i = 0; i < regs.length; i++) {
       const r = regs[i];
       kids.push(new D.Paragraph({ children: [new D.TextRun({ text: `${i + 1}. ${r.tipo === 'con' ? r.codigo : r.corr} – ${r.desc}`, bold: true, size: 24 })], spacing: { before: 240, after: 80 }, keepNext: true }));
-      const imgs = []; for (let k = 0; k < Math.min(2, r.fotos.length); k++) imgs.push(new D.Paragraph({ children: [new D.ImageRun({ data: await buf(r.mini[k]), transformation: { width: 170, height: 170 } })] }));
+      const imgs = []; for (let k = 0; k < Math.min(4, r.fotos.length); k++) imgs.push(new D.Paragraph({ children: [new D.ImageRun({ data: await buf(r.mini[k]), transformation: { width: 150, height: 150 } })] }), new D.Paragraph({ children: [new D.TextRun({ text: 'Foto ' + (k + 1) + ' · ' + fT(r, k), size: 16, color: '555555' })] }));
       const datos = [celda('Ubicación / lugar: ' + r.sesNom + (r.lugar && r.lugar !== r.sesNom ? ' – ' + r.lugar : ''), true)];
       if (r.tipo === 'con') { datos.push(celda('Ubicación SIGA: ' + (r.ubicS || '—') + (r.ubicOk ? ' (coincide)' : ' → real: ' + (r.ubicR || 'no coincide')))); datos.push(celda('Usuario SIGA: ' + (r.usuS || '—') + (r.usuOk ? ' (coincide)' : ' → real: ' + (r.usuR || 'no coincide')))); }
       else { datos.push(celda('Etiqueta encontrada: ' + (r.etiqueta || '—'))); datos.push(celda('Color: ' + (r.color || '—') + ' · Medidas: ' + (r.medidas || '—'))); }
@@ -551,7 +553,8 @@ async function exportar(regs, nombre, filtro) {
       datos.push(celda('Estado: ' + r.estado + (r.estS ? ' (SIGA: ' + r.estS + ')' : '')));
       if (r.baja) datos.push(celda('DE BAJA: ' + r.baja.res + ' del ' + r.baja.fecha + ' · ' + r.baja.sit, true));
       if (r.obs) datos.push(celda('Observación: ' + r.obs)); if (r.nota) datos.push(celda('Nota: ' + r.nota));
-      datos.push(celda('Fecha: ' + r.fecha + ' · ' + r.fotos.length + ' fotos'));
+      datos.push(celda('Inventariado por: ' + invDe(r) + ' · ' + r.fecha, true));
+      r.fotos.forEach((_, k) => datos.push(celda('Foto ' + (k + 1) + ': ' + fT(r, k))));
       kids.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [new D.TableRow({ cantSplit: true, children: [new D.TableCell({ width: { size: 55, type: D.WidthType.PERCENTAGE }, children: imgs.length ? imgs : [celda('Sin foto')] }), new D.TableCell({ width: { size: 45, type: D.WidthType.PERCENTAGE }, children: datos })] })] }));
       if (i % 10 === 0) p('Word: ' + (i + 1) + ' de ' + regs.length, 45 + 30 * i / regs.length);
     }
