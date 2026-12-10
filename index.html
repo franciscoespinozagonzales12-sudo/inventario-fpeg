@@ -93,7 +93,7 @@ textarea{min-height:70px;resize:vertical}
 {
 /* ======================= CONFIGURACIÓN ======================= */
 const API = 'https://script.google.com/macros/s/AKfycbxtuNKYyELG7mPReZgIQLOK1oZBjWFGOSoL-g7PtKUkQLoGYEjQ6V3tXHR-LucJuou0/exec';
-const VERSION = 'INV-FPEG v1.1 · 10/12/2026';
+const VERSION = 'INV-FPEG v1.2 · 10/12/2026';
 const MIN_FOTOS = 2, MAX_FOTOS = 4;
 const LIBS = {
   ExcelJS: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
@@ -212,7 +212,8 @@ async function descargarBase(u, p, prog) {
   if (!b.ok) throw new Error(b.msg || 'No se pudo bajar la base.');
   prog('Guardando en el celular…', 85);
   await kvSet('base', b);
-  CFG.usuario = l.usuario; CFG.nombre = l.nombre; if (!CFG.ini || CFG.ini === 'XX') CFG.ini = iniciales(l.nombre);
+  CFG.usuario = l.usuario; CFG.nombre = l.nombre; if (!CFG.quien) { CFG.quien = l.nombre; CFG.ini = iniciales(l.nombre); }
+  CFG.tok = l.token; CFG.tokT = Date.now();
   await kvSet('cfg', CFG);
   B = b; indexar(); prog('Listo', 100);
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
@@ -237,24 +238,26 @@ function pantallaLogin(actualizar) {
 /* ======================= INICIO ======================= */
 async function inicio() {
   pila = []; SES = null; setModo('S'); cab('Inventario FPEG', 'Hola, ' + (CFG.nombre || CFG.usuario), false);
-  const regs = await allOf('regs'); const pend = regs.filter(r => !r.exp).length;
+  const regs = await allOf('regs'); const pend = regs.filter(r => !r.env).length;
   $('#app').innerHTML = `
   <div class="card"><div class="mut">Base del SIGA en este celular</div><b>${esc(B.fecha)} · ${B.rows.length.toLocaleString('es-PE')} bienes · ${B.bajas.length.toLocaleString('es-PE')} bajas</b>
   <div class="mut" style="margin-top:4px">${esc(B.corte || '')}</div>
   <button class="btn sec" id="ba">Actualizar base (con internet)</button></div>
-  ${pend ? `<div class="alert warn"><h3>${pend} registro(s) sin exportar</h3>Exporta antes de borrar o de cambiar de celular.</div>` : ''}
+  ${pend ? `<div class="alert warn"><h3>${pend} registro(s) sin enviar</h3>Cuando tengas internet, envíalos a la App FPEG.<button class="btn" id="env">Enviar a la App FPEG (${pend})</button></div>` : ''}
   <h2 style="font-size:17px;margin:16px 2px 10px">¿Dónde vas a inventariar hoy?</h2>
   <button class="mode" style="background:var(--sede)" id="ms"><b>Modo Sede</b>Por áreas: pistolear, comparar ubicación, usuario y estado, 2 fotos.</button>
   <button class="mode" style="background:var(--com)" id="mc"><b>Modo Comisión</b>De viaje: registrar bienes con o sin código, marca, modelo, serie, fotos.</button>
   <button class="btn sec" id="mr">Registros y exportar (${regs.length})</button>
-  <div class="card" style="margin-top:14px"><label for="ini" style="margin-top:0">Tus iniciales (para el correlativo)</label>
-  <div class="row"><input id="ini" maxlength="4" value="${esc(CFG.ini)}" autocapitalize="characters"><button class="btn" style="margin:0;flex:none;width:110px" id="gi">Guardar</button></div></div>
+  <div class="card" style="margin-top:14px"><label for="ini" style="margin-top:0">¿Quién inventaría? (nombre y apellido)</label>
+  <div class="row"><input id="ini" value="${esc(CFG.quien || '')}" placeholder="Ej.: Diego Ramírez" autocapitalize="words"><button class="btn" style="margin:0;flex:none;width:110px" id="gi">Guardar</button></div>
+  <p class="mut" style="margin:6px 0 0">Sale en cada bien, en las fotos y en lo que se envía. Correlativo: ${esc(CFG.ini)}-S-001</p></div>
   <p class="foot">${esc(VERSION)} · funciona sin internet</p>`;
   $('#ba').onclick = () => ir(() => pantallaLogin(true), inicio);
   $('#ms').onclick = () => ir(() => listaSes('S'), inicio);
   $('#mc').onclick = () => ir(() => listaSes('C'), inicio);
   $('#mr').onclick = () => ir(() => registros(), inicio);
-  $('#gi').onclick = async () => { CFG.ini = nk($('#ini').value).slice(0, 4) || 'XX'; await kvSet('cfg', CFG); toast('Iniciales guardadas: ' + CFG.ini); };
+  $('#gi').onclick = async () => { const q = $('#ini').value.trim().replace(/\s+/g, ' '); if (q.split(' ').length < 2) return toast('Escribe nombre y apellido.'); CFG.quien = q; CFG.ini = iniciales(q); await kvSet('cfg', CFG); toast('Inventaría: ' + q); inicio(); };
+  if ($('#env')) $('#env').onclick = () => ir(() => registros(), inicio);
 }
 
 /* ======================= ÁREAS (SEDE) Y COMISIONES ======================= */
@@ -304,7 +307,7 @@ async function trabajo() {
 function itemHTML(r) {
   const t = r.tipo === 'con' ? r.codigo : r.corr;
   return `<div class="it" data-reg="${esc(r.id)}"><div class="th" data-th="${esc(r.id)}"></div><div class="tx"><b>${esc(t)}</b>${esc(r.desc)}<br>
-  <span class="tag">${r.tipo === 'con' ? 'con código' : 'sin código'}</span>${r.baja ? '<span class="tag b">de baja</span>' : ''}${r.exp ? '<span class="tag e">exportado</span>' : ''}<span class="mut">${esc(r.fecha.slice(11))}</span></div></div>`;
+  <span class="tag">${r.tipo === 'con' ? 'con código' : 'sin código'}</span>${r.baja ? '<span class="tag b">de baja</span>' : ''}${r.env ? '<span class="tag e">enviado</span>' : '<span class="tag">por enviar</span>'}<span class="mut">${esc(r.fecha.slice(11))}</span></div></div>`;
 }
 async function thumbs() {
   for (const el of document.querySelectorAll('[data-th]')) {
@@ -372,7 +375,7 @@ async function fichaCon(i, q) {
   galeria(st, valida);
   $('#gs').onclick = async () => {
     $('#gs').disabled = true; CFG.n++; await kvSet('cfg', CFG);
-    const reg = { id: CFG.ini + '-' + pad(CFG.n, 4) + '-' + Date.now().toString(36), n: CFG.n, t: Date.now(), fecha: ahora(), ses: SES.id, sesNom: SES.nombre, lugar: SES.lugar || '', modo: SES.modo, tipo: 'con', inv: CFG.ini, invNom: CFG.nombre, invUsu: CFG.usuario,
+    const reg = { id: CFG.ini + '-' + pad(CFG.n, 4) + '-' + Date.now().toString(36), n: CFG.n, t: Date.now(), fecha: ahora(), ses: SES.id, sesNom: SES.nombre, lugar: SES.lugar || '', modo: SES.modo, tipo: 'con', inv: CFG.ini, invNom: CFG.quien || CFG.nombre, invUsu: CFG.usuario,
       codigo: cod, clave: q, hallado: halladoPor(r, q), desc: r[F.desc], marca: val(r[F.marca]), modelo: val(r[F.modelo]), serie: val(r[F.serie]), i25: val(r[F.i25]), i24: val(r[F.i24]), color: val(r[F.color]),
       dep: r[F.dep], resp: r[F.resp], ubicS: val(r[F.ubic]), ubicOk: st.ubic === '1', ubicR: $('#ubicR').value.trim(), usuS: val(r[F.usuario]), usuOk: st.usu === '1', usuR: $('#usuR').value.trim(),
       estS: r[F.estado], estado: st.estado, baja: bj ? { res: bj[5], fecha: bj[6], causal: bj[7], sit: st.sit } : null, obs: $('#ob').value.trim(), nota: $('#no').value.trim(), fotos: st.fotos, mini: st.mini, fotoT: st.fotoT };
@@ -431,7 +434,7 @@ async function formSin(pre = {}) {
   $('#gs').onclick = async () => {
     $('#gs').disabled = true; CFG.corr[SES.modo] = (CFG.corr[SES.modo] || 0) + 1; CFG.n++; await kvSet('cfg', CFG);
     const c2 = CFG.ini + '-' + SES.modo + '-' + pad(CFG.corr[SES.modo], 3);
-    const reg = { id: c2 + '-' + Date.now().toString(36), n: CFG.n, t: Date.now(), fecha: ahora(), ses: SES.id, sesNom: SES.nombre, lugar: SES.lugar || '', modo: SES.modo, tipo: 'sin', inv: CFG.ini, invNom: CFG.nombre, invUsu: CFG.usuario, corr: c2,
+    const reg = { id: c2 + '-' + Date.now().toString(36), n: CFG.n, t: Date.now(), fecha: ahora(), ses: SES.id, sesNom: SES.nombre, lugar: SES.lugar || '', modo: SES.modo, tipo: 'sin', inv: CFG.ini, invNom: CFG.quien || CFG.nombre, invUsu: CFG.usuario, corr: c2,
       etiqueta: $('#et').value.trim(), desc: $('#de').value.trim().toUpperCase(), marca: $('#ma').value.trim().toUpperCase(), modelo: $('#mo').value.trim().toUpperCase(), serie: $('#se').value.trim().toUpperCase(),
       color: [...st.color].join(', '), medidas: $('#me').value.trim(), estado: st.estado, baja: bj ? { cod: bj[0], res: bj[5], fecha: bj[6], causal: bj[7], sit: st.sit } : null,
       obs: $('#ob').value.trim(), nota: $('#no').value.trim(), fotos: st.fotos, mini: st.mini, fotoT: st.fotoT };
@@ -461,18 +464,21 @@ async function registros(filtro) {
   const f = filtro || 'todas';
   const vis = f === 'todas' ? regs : regs.filter(r => r.ses === f);
   $('#app').innerHTML = `<div class="chips" style="margin-bottom:12px"><button class="chip ${f === 'todas' ? 'on' : ''}" data-s="todas">Todas (${regs.length})</button>${ses.map(s => `<button class="chip ${f === s.id ? 'on' : ''}" data-s="${esc(s.id)}">${s.modo === 'C' ? '✈ ' : ''}${esc(s.nombre)} (${regs.filter(r => r.ses === s.id).length})</button>`).join('')}</div>
-  <button class="btn" id="ex" ${vis.length ? '' : 'disabled'}>Exportar ${f === 'todas' ? 'todo' : 'esta área'}: Excel con fotos + informe Word (.zip)</button>
+  <button class="btn" id="en" ${regs.some(r => !r.env) ? '' : 'disabled'}>Enviar a la App FPEG (${regs.filter(r => !r.env).length} por enviar)</button>
+  <div id="enp" class="hidden"><p class="mut" id="ent"></p><div class="prog"><i id="eni"></i></div></div>
+  <button class="btn sec" id="ex" ${vis.length ? '' : 'disabled'}>Opcional: descargar respaldo ${f === 'todas' ? 'de todo' : 'de esta área'} (Excel + Word + fotos, .zip)</button>
   <div id="exp" class="hidden"><p class="mut" id="ext"></p><div class="prog"><i id="exi"></i></div></div>
   <div class="card list" style="margin-top:12px">${vis.map(itemHTML).join('') || '<p class="mut">No hay registros.</p>'}</div>
-  ${regs.some(r => r.exp) ? `<button class="btn red" id="bx">Borrar del celular lo ya exportado</button>` : ''}`;
+  ${regs.some(r => r.env) ? `<button class="btn red" id="bx">Borrar del celular lo ya enviado</button>` : ''}`;
+  $('#en').onclick = () => enviar(f);
   thumbs();
   document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => registros(b.dataset.s));
   document.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => verReg(b.dataset.reg, f));
   $('#ex').onclick = () => exportar(vis, f === 'todas' ? 'TODO' : (ses.find(s => s.id === f) || {}).nombre, f);
   if ($('#bx')) $('#bx').onclick = async () => {
-    const n = regs.filter(r => r.exp).length;
-    if (!await confirmar('Borrar lo exportado', `Se borrarán ${n} registro(s) ya exportados y sus fotos de este celular. Asegúrate de tener el .zip guardado. No se puede deshacer.`, 'Borrar', 'red')) return;
-    for (const r of regs.filter(r => r.exp)) await del('regs', r.id);
+    const n = regs.filter(r => r.env).length;
+    if (!await confirmar('Borrar lo enviado', `Se borrarán de este celular ${n} registro(s) que ya están en la App FPEG (con sus fotos). Allá quedan guardados. No se puede deshacer en el celular.`, 'Borrar', 'red')) return;
+    for (const r of regs.filter(r => r.env)) await del('regs', r.id);
     toast('Borrados ' + n + ' registros'); registros(f);
   };
 }
@@ -483,6 +489,59 @@ async function verReg(id, f) {
   const d = await dialog(`<h3>${esc(r.tipo === 'con' ? r.codigo : r.corr)}</h3><div>${fot}</div><dl class="kv">${lin('Descripción', r.desc)}${lin('Marca', r.marca)}${lin('Modelo', r.modelo)}${lin('Serie', r.serie)}${lin('Lugar', r.sesNom)}${lin('Fecha', r.fecha)}${lin('Inventariador', (r.invNom || '') + ' (' + (r.invUsu || r.inv) + ')')}${lin('Fotos', (r.fotoT || []).map((t, k) => (k + 1) + ': ' + t).join(' · '))}${lin('Estado', r.estado)}${r.tipo === 'con' ? lin('Ubicación', r.ubicOk ? 'Coincide' : 'No coincide ' + (r.ubicR ? '→ ' + r.ubicR : '')) + lin('Usuario', r.usuOk ? 'Coincide' : 'No coincide ' + (r.usuR ? '→ ' + r.usuR : '')) : lin('Etiqueta', r.etiqueta) + lin('Color', r.color) + lin('Medidas', r.medidas)}${lin('Baja', r.baja ? r.baja.res + ' · ' + r.baja.sit : '')}${lin('Observación', r.obs)}${lin('Nota', r.nota)}</dl>`,
     [{ t: 'Borrar', cls: 'red', v: 'del' }, { t: 'Cerrar', v: 0 }]);
   if (d.v === 'del' && await confirmar('Borrar registro', 'Se borrará este registro y sus fotos del celular. No se puede deshacer.', 'Borrar', 'red')) { await del('regs', id); toast('Registro borrado'); registros(f); }
+}
+
+
+/* ======================= ENVIAR A LA APP FPEG ======================= */
+const aB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+async function token(forzar) {
+  if (!forzar && CFG.tok && Date.now() - (CFG.tokT || 0) < 5.5 * 3600e3) return CFG.tok;
+  const d = await dialog(`<h3>Confirma tu acceso</h3><p class="mut">Para enviar, escribe tu usuario y contraseña de la App FPEG.</p><label>Usuario</label><input value="${esc(CFG.usuario)}" autocapitalize="characters"><label>Contraseña</label><input type="password">`,
+    [{ t: 'Cancelar', cls: 'sec', v: 0 }, { t: 'Entrar', v: 1 }]);
+  if (!d.v) throw new Error('Envío cancelado.');
+  const l = await api({ a: 'login', u: d.inp[0].trim(), p: d.inp[1] });
+  if (!l.ok) throw new Error(l.msg || 'Usuario o contraseña incorrectos.');
+  CFG.tok = l.token; CFG.tokT = Date.now(); await kvSet('cfg', CFG); return CFG.tok;
+}
+async function llamar(body) {
+  body.t = await token(); let r = await api(body);
+  if (!r.ok && r.msg === 'SESION') { body.t = await token(true); r = await api(body); }
+  if (!r.ok) throw new Error(r.msg || 'No se pudo enviar.');
+  return r;
+}
+async function enviar(filtro) {
+  const p = (t, n) => { $('#enp').classList.remove('hidden'); $('#ent').textContent = t; $('#eni').style.width = n + '%'; };
+  if (!navigator.onLine) return toast('Sin internet. Conéctate a wifi o datos y vuelve a tocar Enviar.', 4000);
+  $('#en').disabled = true;
+  const pend = (await allOf('regs')).filter(r => !r.env).sort((a, b) => a.t - b.t);
+  const total = pend.reduce((a, r) => a + 1 + r.fotos.length, 0); let hecho = 0, ok = 0;
+  try {
+    for (const r of pend) {
+      const nombre = r.tipo === 'con' ? r.codigo : r.corr;
+      if (!r.envReg) {
+        p(`Enviando ${nombre}…`, 100 * hecho / total);
+        const d = Object.assign({}, r); delete d.fotos; delete d.mini; d.nFotos = r.fotos.length; d.fotoT = (r.fotoT || []).map((t, k) => 'Foto ' + (k + 1) + ': ' + t).join(' · ');
+        const res = await llamar({ a: 'enviar', r: d });
+        r.sob = res.sob || ''; r.envReg = true; await put('regs', r);
+      }
+      hecho++;
+      r.fotoEnv = r.fotoEnv || [];
+      for (let k = 0; k < r.fotos.length; k++) {
+        if (!r.fotoEnv[k]) {
+          p(`Enviando ${nombre} · foto ${k + 1} de ${r.fotos.length}…`, 100 * hecho / total);
+          await llamar({ a: 'foto', codigo: r.tipo === 'con' ? r.codigo : (r.sob || r.corr), rid: r.id, k: k + 1, fecha: (r.fotoT && r.fotoT[k]) || r.fecha, invNom: r.invNom || '', full: await aB64(r.fotos[k]), mini: await aB64(r.mini[k]) });
+          r.fotoEnv[k] = 1; await put('regs', r);
+        }
+        hecho++;
+      }
+      r.env = ahora(); await put('regs', r); ok++;
+    }
+    p(`Listo ✔ ${ok} bien(es) enviados a la App FPEG.`, 100);
+    await dialog(`<h3>Enviado ✔</h3><p>${ok} bien(es) y sus fotos ya están en la App FPEG.</p><p class="mut">Con código: hoja INVENTARIO CAMPO y fotos en la ficha del bien. Sin código: también en SOBRANTES (N° SOB-…).</p>`, [{ t: 'Listo', v: 0 }]);
+    registros(filtro);
+  } catch (e) {
+    p('⚠ ' + e.message + ' — lo enviado quedó guardado; vuelve a tocar Enviar para seguir.', 100 * hecho / Math.max(total, 1)); $('#en').disabled = false;
+  }
 }
 
 /* ======================= EXPORTAR (.zip con Excel, Word y fotos) ======================= */
