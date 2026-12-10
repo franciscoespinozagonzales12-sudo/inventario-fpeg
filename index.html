@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B5D5E">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Inventario FPEG">
-<title>Inventario FPEG</title>
+<meta name="apple-mobile-web-app-title" content="FPEG Campo">
+<title>FPEG Campo – Inventario</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -83,17 +83,18 @@ textarea{min-height:70px;resize:vertical}
 </style>
 </head>
 <body>
-<header id="hd"><h1 id="ht">Inventario FPEG<small id="hs">Control Patrimonial · FONDEPES</small></h1><button id="hb" class="hidden">← Volver</button></header>
+<header id="hd"><h1 id="ht">FPEG Campo<small id="hs">Control Patrimonial · FONDEPES</small></h1><button id="hb" class="hidden">← Volver</button></header>
 <main id="app"><div class="card"><h2>Cargando…</h2><p class="mut">Abriendo la app.</p></div></main>
 <div id="dlg" class="hidden"><div class="box" id="dlgb"></div></div>
 <div id="toast" class="hidden"></div>
 <div id="scan" class="hidden"><video id="sv" playsinline muted></video><div class="aim"></div><div class="bar"><span style="flex:1" id="sm">Apunta al código de barras</span><button class="btn sec" style="width:auto;margin:0;background:#fff" id="sx">Cerrar</button></div></div>
+<datalist id="dlu"></datalist>
 <input type="file" id="fileIn" accept="image/*" capture="environment" class="hidden">
 <script>
 {
 /* ======================= CONFIGURACIÓN ======================= */
 const API = 'https://script.google.com/macros/s/AKfycbxtuNKYyELG7mPReZgIQLOK1oZBjWFGOSoL-g7PtKUkQLoGYEjQ6V3tXHR-LucJuou0/exec';
-const VERSION = 'INV-FPEG v1.2 · 10/12/2026';
+const VERSION = 'FPEG Campo v1.3 · 10/12/2026';
 const MIN_FOTOS = 2, MAX_FOTOS = 4;
 const LIBS = {
   ExcelJS: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
@@ -167,6 +168,8 @@ function indexar() {
     INV_COLS.forEach(([c]) => String(r[c] || '').split(/[\/,;]| y /).forEach(p => ks.push(p.trim())));
     ks.forEach(k => { k = String(k || '').trim(); if (!k || k === '-') return; const n = nk(k); if (SERIE_VACIA.has(n)) return; addK(IDX, n, i); const v = invn(k); if (v) addK(IDX, v, i); });
   });
+  const us = new Set(); B.rows.forEach(r => { const u = val(r[F.usuario]); if (u) us.add(u); });
+  $('#dlu').innerHTML = [...us].sort().map(u => `<option value="${esc(u)}">`).join('');
   B.bajas.forEach((r, i) => { CODB.add(r[0]); addK(BIDX, nk(r[0]), i); const s = nk(r[4]); if (!SERIE_VACIA.has(s)) addK(BIDX, s, i); });
 }
 function buscar(q) {
@@ -219,7 +222,7 @@ async function descargarBase(u, p, prog) {
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 }
 function pantallaLogin(actualizar) {
-  setModo('S'); cab('Inventario FPEG', actualizar ? 'Actualizar base del SIGA' : 'Primera vez: bajar la base', actualizar);
+  setModo('S'); cab('FPEG Campo', actualizar ? 'Actualizar base del SIGA' : 'Primera vez: bajar la base', actualizar);
   $('#app').innerHTML = `<div class="card"><h2>${actualizar ? 'Actualizar la base' : 'Bienvenido'}</h2>
   <p class="mut">Entra con tu <b>usuario y contraseña de la App FPEG</b>. Se necesita internet solo para esto; después la app funciona sin señal.</p>
   <form id="lf"><label for="lu">Usuario</label><input id="lu" autocomplete="username" autocapitalize="characters" value="${esc(CFG.usuario)}" required>
@@ -237,7 +240,7 @@ function pantallaLogin(actualizar) {
 
 /* ======================= INICIO ======================= */
 async function inicio() {
-  pila = []; SES = null; setModo('S'); cab('Inventario FPEG', 'Hola, ' + (CFG.nombre || CFG.usuario), false);
+  pila = []; SES = null; setModo('S'); cab('FPEG Campo', 'Hola, ' + (CFG.nombre || CFG.usuario), false);
   const regs = await allOf('regs'); const pend = regs.filter(r => !r.env).length;
   $('#app').innerHTML = `
   <div class="card"><div class="mut">Base del SIGA en este celular</div><b>${esc(B.fecha)} · ${B.rows.length.toLocaleString('es-PE')} bienes · ${B.bajas.length.toLocaleString('es-PE')} bajas</b>
@@ -359,7 +362,7 @@ async function fichaCon(i, q) {
    <div style="margin-top:8px"><div class="siga">Ubicación SIGA: <b>${esc(val(r[F.ubic]) || '—')}</b></div><div class="chips" data-g="ubic"><button class="chip okc" data-v="1">Coincide</button><button class="chip badc" data-v="0">No coincide</button></div>
    <input id="ubicR" class="hidden" style="margin-top:8px" placeholder="¿Dónde está realmente?"></div>
    <div style="margin-top:12px"><div class="siga">Usuario (quién lo usa) SIGA: <b>${esc(val(r[F.usuario]) || '—')}</b></div><div class="chips" data-g="usu"><button class="chip okc" data-v="1">Coincide</button><button class="chip badc" data-v="0">No coincide</button></div>
-   <input id="usuR" class="hidden" style="margin-top:8px" placeholder="¿Quién lo usa realmente?"></div>
+   <input id="usuR" class="hidden" list="dlu" style="margin-top:8px" placeholder="¿Quién lo usa realmente? (elige de la lista)"></div>
    <div style="margin-top:12px"><div class="siga">Estado SIGA: <b>${esc(r[F.estado] || '—')}</b> · ¿cómo lo encuentras?</div><div class="chips" data-g="estado">${ESTADOS.map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div></div>
    ${bj ? `<div style="margin-top:12px"><div class="siga">Situación del bien de baja</div><div class="chips" data-g="sit">${['Se sigue usando', 'Guardado', 'Para retirar'].map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div></div>` : ''}
   </div></div>
@@ -421,6 +424,7 @@ async function formSin(pre = {}) {
   <label>Color</label><div class="chips" id="co">${COLORES.map(c => `<button class="chip" data-c="${c}">${c}</button>`).join('')}</div>
   <label for="me">Medidas (escribe como quieras)</label><input id="me" placeholder="Ej.: 45 x 50 x 70 cm">
   <label>Estado *</label><div class="chips" data-g="estado">${ESTADOS.map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div>
+  <label for="us">¿Quién lo usa? (persona)</label><input id="us" list="dlu" value="${esc(SES.ultUsu || '')}" placeholder="Elige de la lista o escribe nombre y apellido">
   ${bj ? `<label>Situación del bien de baja *</label><div class="chips" data-g="sit">${['Se sigue usando', 'Guardado', 'Para retirar'].map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div>` : ''}
   </div>
   <div class="card"><b>Fotos</b> <span class="mut" id="fc">0 · mínimo ${MIN_FOTOS}, máximo ${MAX_FOTOS}</span><div class="fotos" id="fg"></div>
@@ -436,8 +440,9 @@ async function formSin(pre = {}) {
     const c2 = CFG.ini + '-' + SES.modo + '-' + pad(CFG.corr[SES.modo], 3);
     const reg = { id: c2 + '-' + Date.now().toString(36), n: CFG.n, t: Date.now(), fecha: ahora(), ses: SES.id, sesNom: SES.nombre, lugar: SES.lugar || '', modo: SES.modo, tipo: 'sin', inv: CFG.ini, invNom: CFG.quien || CFG.nombre, invUsu: CFG.usuario, corr: c2,
       etiqueta: $('#et').value.trim(), desc: $('#de').value.trim().toUpperCase(), marca: $('#ma').value.trim().toUpperCase(), modelo: $('#mo').value.trim().toUpperCase(), serie: $('#se').value.trim().toUpperCase(),
-      color: [...st.color].join(', '), medidas: $('#me').value.trim(), estado: st.estado, baja: bj ? { cod: bj[0], res: bj[5], fecha: bj[6], causal: bj[7], sit: st.sit } : null,
+      color: [...st.color].join(', '), medidas: $('#me').value.trim(), estado: st.estado, usuR: $('#us').value.trim().toUpperCase(), baja: bj ? { cod: bj[0], res: bj[5], fecha: bj[6], causal: bj[7], sit: st.sit } : null,
       obs: $('#ob').value.trim(), nota: $('#no').value.trim(), fotos: st.fotos, mini: st.mini, fotoT: st.fotoT };
+    if (reg.usuR) { SES.ultUsu = reg.usuR; await put('ses', SES); }
     await put('regs', reg); toast('Guardado ✔ ' + c2); pila.pop(); trabajo();
   };
 }

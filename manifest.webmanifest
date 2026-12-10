@@ -1,6 +1,6 @@
 {
-  "name": "Inventario FPEG",
-  "short_name": "Inventario FPEG",
+  "name": "FPEG Campo – Inventario",
+  "short_name": "FPEG Campo",
   "description": "Inventario patrimonial en campo – Control Patrimonial FONDEPES. Funciona sin internet.",
   "start_url": "./",
   "scope": "./",

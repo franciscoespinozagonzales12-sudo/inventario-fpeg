@@ -1,5 +1,5 @@
 /* Inventario FPEG – guarda la app y las librerías para que funcione sin internet */
-const CACHE = 'inv-fpeg-v3';
+const CACHE = 'inv-fpeg-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const LIBS = ['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
   'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
