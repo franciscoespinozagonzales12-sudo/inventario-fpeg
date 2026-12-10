@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B5D5E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inventario FPEG">
+<title>Inventario FPEG</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* Inventario FPEG · Control Patrimonial · UFA-FONDEPES
+   Pantallas grandes, pensadas para campo: un dedo, sol fuerte, sin internet. */
+:root{--sede:#0B5D5E;--com:#8A4B08;--ink:#14201f;--mut:#5b6b6a;--line:#d7e0df;--bg:#f4f7f6;--card:#fff;--ok:#1d7a3a;--bad:#b3261e;--warn:#a15c00;--acc:#F2C14E;--c:var(--sede)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{padding-bottom:env(safe-area-inset-bottom)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+header{position:sticky;top:0;z-index:5;background:var(--c);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1;line-height:1.2}
+header small{display:block;font-weight:400;opacity:.85;font-size:13px}
+header button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:15px;min-height:40px}
+main{padding:14px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 8px}
+.mut{color:var(--mut);font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #b9c6c5;border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:3px solid color-mix(in srgb,var(--c) 35%,transparent);border-color:var(--c)}
+textarea{min-height:70px;resize:vertical}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border:0;border-radius:12px;background:var(--c);color:#fff;font-size:17px;font-weight:600;padding:12px;margin-top:10px;cursor:pointer}
+.btn.sec{background:#fff;color:var(--c);border:2px solid var(--c)}
+.btn.red{background:var(--bad)}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px;align-items:stretch}
+.row>*{flex:1}
+.mode{display:block;text-align:left;border:0;border-radius:16px;color:#fff;padding:18px;margin-bottom:12px;width:100%;font-size:15px;min-height:96px}
+.mode b{display:block;font-size:21px;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid #b9c6c5;background:#fff;border-radius:999px;padding:9px 14px;font-size:15px;min-height:44px;color:var(--ink)}
+.chip.on{background:var(--c);border-color:var(--c);color:#fff}
+.chip.okc.on{background:var(--ok);border-color:var(--ok)}
+.chip.badc.on{background:var(--bad);border-color:var(--bad)}
+.search{display:flex;gap:8px}
+.search input{font-size:20px;padding:14px;font-weight:600;letter-spacing:.3px}
+.search button{flex:none;width:64px;border:0;border-radius:12px;background:var(--c);color:#fff;font-size:15px;font-weight:700}
+.kv{display:grid;grid-template-columns:8.5em 1fr;gap:4px 10px;font-size:15px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.badge{display:inline-block;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700;margin-bottom:8px}
+.alert{border-radius:14px;padding:14px;margin-bottom:12px;color:#fff;background:var(--bad)}
+.alert h3{margin:0 0 6px;font-size:17px}
+.alert.warn{background:#fff4e0;color:#5a3700;border:1px solid #f0c98a}
+.cmp{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.cmp .siga{font-size:14px;color:var(--mut);margin-bottom:6px}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.fotos .ph{aspect-ratio:1;border-radius:10px;background:#e9efee center/cover no-repeat;position:relative;border:1px solid var(--line)}
+.fotos .ph button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px}
+.fotos .add{aspect-ratio:1;border:2px dashed var(--c);border-radius:10px;background:#fff;color:var(--c);font-weight:700;font-size:14px}
+.list .it{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list .it:last-child{border-bottom:0}
+.list .th{width:56px;height:56px;border-radius:8px;background:#e9efee center/cover;flex:none}
+.list .tx{flex:1;font-size:14px}
+.list .tx b{display:block;font-size:15px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 6px;background:#e7eeee;color:var(--mut);margin-right:4px}
+.tag.b{background:#fde4e2;color:var(--bad)}.tag.e{background:#e3f3e7;color:var(--ok)}
+.res{width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;font-size:15px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 4px}
+.stat b{display:block;font-size:22px;color:var(--c)}
+.hidden{display:none!important}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+#dlg .box{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:520px;max-height:85vh;overflow:auto}
+#dlg h3{margin:0 0 8px;font-size:18px}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2b2a;color:#fff;padding:12px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:92vw}
+#scan{position:fixed;inset:0;background:#000;z-index:25;display:flex;flex-direction:column}
+#scan video{flex:1;width:100%;object-fit:cover}
+#scan .bar{padding:14px;display:flex;gap:8px;align-items:center;color:#fff}
+#scan .aim{position:absolute;left:10%;right:10%;top:38%;height:22%;border:3px solid var(--acc);border-radius:12px;pointer-events:none}
+.prog{height:10px;background:#e2e9e8;border-radius:6px;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--c);transition:width .2s}
+.foot{text-align:center;font-size:12px;color:var(--mut);margin:18px 0 8px}
+</style>
+</head>
+<body>
+<header id="hd"><h1 id="ht">Inventario FPEG<small id="hs">Control Patrimonial · FONDEPES</small></h1><button id="hb" class="hidden">← Volver</button></header>
+<main id="app"><div class="card"><h2>Cargando…</h2><p class="mut">Abriendo la app.</p></div></main>
+<div id="dlg" class="hidden"><div class="box" id="dlgb"></div></div>
+<div id="toast" class="hidden"></div>
+<div id="scan" class="hidden"><video id="sv" playsinline muted></video><div class="aim"></div><div class="bar"><span style="flex:1" id="sm">Apunta al código de barras</span><button class="btn sec" style="width:auto;margin:0;background:#fff" id="sx">Cerrar</button></div></div>
+<input type="file" id="fileIn" accept="image/*" capture="environment" class="hidden">
+<script>
+{
+/* ======================= CONFIGURACIÓN ======================= */
+const API = 'https://script.google.com/macros/s/AKfycbxtuNKYyELG7mPReZgIQLOK1oZBjWFGOSoL-g7PtKUkQLoGYEjQ6V3tXHR-LucJuou0/exec';
+const VERSION = 'INV-FPEG v1 · 10/12/2026';
+const MIN_FOTOS = 2, MAX_FOTOS = 6;
+const LIBS = {
+  ExcelJS: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
+  JSZip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+  docx: 'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js'
+};
+const COLORES = ['Negro','Blanco','Gris','Plomo','Plateado','Azul','Rojo','Verde','Amarillo','Naranja','Marrón','Beige','Madera','Transparente'];
+const ESTADOS = ['Bueno','Regular','Malo'];
+const SERIE_VACIA = new Set(['SS','SN','SINSERIE','SNUMERO','SD','0','','NA','SINNUMERO','SM','SMODELO','SINMODELO','NOTIENE','SSERIE']);
+// Columnas de la base (orden que envía la App FPEG)
+const F = {cod:0,desc:1,i25:2,i24:3,i22:4,i21:5,i20:6,i19:7,otros:8,barras:9,marca:10,modelo:11,serie:12,estado:13,dep:14,usuario:15,ubic:16,sede:17,resp:18,color:19,medidas:20,placa:21};
+const INV_COLS = [[F.i25,'inventario 2025'],[F.i24,'inventario 2024'],[F.i22,'inventario 2022'],[F.i21,'inventario 2021'],[F.i20,'inventario 2020'],[F.i19,'inventario 2019'],[F.otros,'otro inventario']];
+
+/* ======================= UTILIDADES ======================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nk = s => String(s ?? '').toUpperCase().replace(/[\s\-\.\/_,:;]/g, '');
+const invn = s => { const m = String(s ?? '').toUpperCase().trim().match(/^([A-Z]{0,3})\s*0*(\d{1,6})\s*-\s*(\d{2}|\d{4})$/); return m ? 'I:' + m[1] + m[2] + '-' + m[3].slice(-2) : null; };
+const pad = (n, l) => String(n).padStart(l, '0');
+const ahora = () => { const d = new Date(); return pad(d.getDate(),2)+'/'+pad(d.getMonth()+1,2)+'/'+d.getFullYear()+' '+pad(d.getHours(),2)+':'+pad(d.getMinutes(),2); };
+const hoyArch = () => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1,2)+'-'+pad(d.getDate(),2)+'_'+pad(d.getHours(),2)+pad(d.getMinutes(),2); };
+const val = v => (v && v !== '-' ? v : '');
+let toastT;
+function toast(m, ms = 2600) { const t = $('#toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), ms); }
+
+/* Diálogos propios (no usamos alert/confirm) */
+function dialog(html, botones) {
+  return new Promise(res => {
+    const b = $('#dlgb');
+    b.innerHTML = html + '<div class="row" style="margin-top:6px">' + botones.map((x, i) => `<button class="btn ${x.cls || ''}" data-i="${i}">${esc(x.t)}</button>`).join('') + '</div>';
+    $('#dlg').classList.remove('hidden');
+    const f = b.querySelector('input'); if (f) setTimeout(() => f.focus(), 50);
+    b.querySelectorAll('[data-i]').forEach(el => el.onclick = () => {
+      const x = botones[+el.dataset.i]; const inp = [...b.querySelectorAll('input,textarea')].map(i => i.value);
+      $('#dlg').classList.add('hidden'); res({ v: x.v, inp });
+    });
+  });
+}
+const confirmar = async (tit, txt, si = 'Sí', cls = '') => (await dialog(`<h3>${esc(tit)}</h3><p>${esc(txt)}</p>`, [{ t: 'Cancelar', cls: 'sec', v: false }, { t: si, cls, v: true }])).v;
+
+/* ======================= BASE DE DATOS LOCAL (IndexedDB) ======================= */
+let db;
+function abrirDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('fpeg_inventario', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('kv'); d.createObjectStore('regs', { keyPath: 'id' }); d.createObjectStore('ses', { keyPath: 'id' }); };
+    r.onsuccess = () => { db = r.result; res(); };
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(store, mode, fn) {
+  return new Promise((res, rej) => { const t = db.transaction(store, mode); const s = t.objectStore(store); let out; Promise.resolve(fn(s)).then(v => out = v); t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+}
+const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const kvGet = k => tx('kv', 'readonly', s => req(s.get(k)));
+const kvSet = (k, v) => tx('kv', 'readwrite', s => { s.put(v, k); });
+const allOf = st => tx(st, 'readonly', s => req(s.getAll()));
+const put = (st, v) => tx(st, 'readwrite', s => { s.put(v); });
+const del = (st, id) => tx(st, 'readwrite', s => { s.delete(id); });
+
+/* ======================= ÍNDICE DE BÚSQUEDA ======================= */
+let B = null;           // base: {rows, fecha, corte, ...}
+let IDX = new Map();    // clave normalizada -> [fila]
+let BIDX = new Map();   // bajas: clave normalizada -> [fila de bajas]
+let CODB = new Set();   // códigos que figuran en bajas
+function addK(m, k, i) { if (!k || k.length < 3) return; let a = m.get(k); if (!a) m.set(k, a = []); if (!a.includes(i)) a.push(i); }
+function indexar() {
+  IDX = new Map(); BIDX = new Map(); CODB = new Set();
+  B.rows.forEach((r, i) => {
+    const ks = [r[F.cod], r[F.barras], r[F.serie], r[F.placa], ...(B.keys[r[F.cod]] || [])];
+    INV_COLS.forEach(([c]) => String(r[c] || '').split(/[\/,;]| y /).forEach(p => ks.push(p.trim())));
+    ks.forEach(k => { k = String(k || '').trim(); if (!k || k === '-') return; const n = nk(k); if (SERIE_VACIA.has(n)) return; addK(IDX, n, i); const v = invn(k); if (v) addK(IDX, v, i); });
+  });
+  B.bajas.forEach((r, i) => { CODB.add(r[0]); addK(BIDX, nk(r[0]), i); const s = nk(r[4]); if (!SERIE_VACIA.has(s)) addK(BIDX, s, i); });
+}
+function buscar(q) {
+  q = String(q || '').trim(); const n = nk(q), v = invn(q);
+  const set = new Set([...(IDX.get(n) || []), ...(v ? IDX.get(v) || [] : [])]);
+  const bj = new Set([...(BIDX.get(n) || [])]);
+  return { filas: [...set].slice(0, 30), bajas: [...bj].slice(0, 10) };
+}
+function halladoPor(r, q) {
+  const n = nk(q), v = invn(q);
+  if (nk(r[F.cod]) === n) return 'código patrimonial';
+  if (v) { for (const [c, t] of INV_COLS) if (String(r[c] || '').split(/[\/,;]| y /).some(p => invn(p.trim()) === v)) return t; return 'inventario 20' + v.slice(-2); }
+  if (val(r[F.serie]) && nk(r[F.serie]) === n) return 'serie';
+  if (val(r[F.placa]) && nk(r[F.placa]) === n) return 'placa';
+  if (val(r[F.barras]) && nk(r[F.barras]) === n) return 'código de barras';
+  return 'otra clave (matrícula, nombre de nave u observación)';
+}
+const bajaDe = cod => B.bajas.find(b => b[0] === cod);
+
+/* ======================= ESTADO DE LA APP ======================= */
+let CFG = { ini: 'XX', nombre: '', usuario: '', corr: { S: 0, C: 0 }, n: 0 };
+let SES = null;         // sesión de trabajo abierta (área o comisión)
+let pila = [];          // historial de pantallas
+function setModo(m) { document.documentElement.style.setProperty('--c', m === 'C' ? 'var(--com)' : 'var(--sede)'); }
+function cab(t, s, atras) { $('#ht').innerHTML = esc(t) + '<small>' + esc(s || '') + '</small>'; $('#hb').classList.toggle('hidden', !atras); }
+$('#hb').onclick = () => { const f = pila.pop(); (f || inicio)(); };
+function ir(fn, desde) { if (desde) pila.push(desde); fn(); window.scrollTo(0, 0); }
+const iniciales = n => { const w = String(n).trim().split(/\s+/).filter(Boolean); if (!w.length) return 'XX'; return (w[0][0] + (w.length >= 3 ? w[w.length - 2][0] : (w[1] || 'X')[0])).toUpperCase(); };
+
+/* ======================= DESCARGA DE LA BASE ======================= */
+async function api(body) {
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('Respuesta ' + r.status);
+  return r.json();
+}
+async function descargarBase(u, p, prog) {
+  if (!navigator.onLine) throw new Error('No hay internet. Conéctate a wifi o datos y vuelve a intentar.');
+  prog('Verificando usuario…', 10);
+  const l = await api({ a: 'login', u, p });
+  if (!l.ok) throw new Error(l.msg || 'Usuario o contraseña incorrectos.');
+  prog('Descargando la base del SIGA… (puede tardar 1 minuto)', 35);
+  const b = await api({ a: 'base', t: l.token });
+  if (!b.ok) throw new Error(b.msg || 'No se pudo bajar la base.');
+  prog('Guardando en el celular…', 85);
+  await kvSet('base', b);
+  CFG.usuario = l.usuario; CFG.nombre = l.nombre; if (!CFG.ini || CFG.ini === 'XX') CFG.ini = iniciales(l.nombre);
+  await kvSet('cfg', CFG);
+  B = b; indexar(); prog('Listo', 100);
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+}
+function pantallaLogin(actualizar) {
+  setModo('S'); cab('Inventario FPEG', actualizar ? 'Actualizar base del SIGA' : 'Primera vez: bajar la base', actualizar);
+  $('#app').innerHTML = `<div class="card"><h2>${actualizar ? 'Actualizar la base' : 'Bienvenido'}</h2>
+  <p class="mut">Entra con tu <b>usuario y contraseña de la App FPEG</b>. Se necesita internet solo para esto; después la app funciona sin señal.</p>
+  <form id="lf"><label for="lu">Usuario</label><input id="lu" autocomplete="username" autocapitalize="characters" value="${esc(CFG.usuario)}" required>
+  <label for="lp">Contraseña</label><input id="lp" type="password" autocomplete="current-password" required>
+  <button class="btn" id="lb">Bajar la base al celular</button></form>
+  <div id="lpr" class="hidden"><p class="mut" id="lpt"></p><div class="prog"><i id="lpi"></i></div></div></div>
+  <p class="foot">${esc(VERSION)}</p>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); $('#lb').disabled = true; $('#lpr').classList.remove('hidden');
+    const prog = (t, p) => { $('#lpt').textContent = t; $('#lpi').style.width = p + '%'; };
+    try { await descargarBase($('#lu').value.trim(), $('#lp').value, prog); toast('Base lista: ' + B.rows.length.toLocaleString('es-PE') + ' bienes'); pila = []; inicio(); }
+    catch (err) { prog('⚠ ' + err.message, 0); $('#lb').disabled = false; }
+  };
+}
+
+/* ======================= INICIO ======================= */
+async function inicio() {
+  pila = []; SES = null; setModo('S'); cab('Inventario FPEG', 'Hola, ' + (CFG.nombre || CFG.usuario), false);
+  const regs = await allOf('regs'); const pend = regs.filter(r => !r.exp).length;
+  $('#app').innerHTML = `
+  <div class="card"><div class="mut">Base del SIGA en este celular</div><b>${esc(B.fecha)} · ${B.rows.length.toLocaleString('es-PE')} bienes · ${B.bajas.length.toLocaleString('es-PE')} bajas</b>
+  <div class="mut" style="margin-top:4px">${esc(B.corte || '')}</div>
+  <button class="btn sec" id="ba">Actualizar base (con internet)</button></div>
+  ${pend ? `<div class="alert warn"><h3>${pend} registro(s) sin exportar</h3>Exporta antes de borrar o de cambiar de celular.</div>` : ''}
+  <h2 style="font-size:17px;margin:16px 2px 10px">¿Dónde vas a inventariar hoy?</h2>
+  <button class="mode" style="background:var(--sede)" id="ms"><b>Modo Sede</b>Por áreas: pistolear, comparar ubicación, usuario y estado, 2 fotos.</button>
+  <button class="mode" style="background:var(--com)" id="mc"><b>Modo Comisión</b>De viaje: registrar bienes con o sin código, marca, modelo, serie, fotos.</button>
+  <button class="btn sec" id="mr">Registros y exportar (${regs.length})</button>
+  <div class="card" style="margin-top:14px"><label for="ini" style="margin-top:0">Tus iniciales (para el correlativo)</label>
+  <div class="row"><input id="ini" maxlength="4" value="${esc(CFG.ini)}" autocapitalize="characters"><button class="btn" style="margin:0;flex:none;width:110px" id="gi">Guardar</button></div></div>
+  <p class="foot">${esc(VERSION)} · funciona sin internet</p>`;
+  $('#ba').onclick = () => ir(() => pantallaLogin(true), inicio);
+  $('#ms').onclick = () => ir(() => listaSes('S'), inicio);
+  $('#mc').onclick = () => ir(() => listaSes('C'), inicio);
+  $('#mr').onclick = () => ir(() => registros(), inicio);
+  $('#gi').onclick = async () => { CFG.ini = nk($('#ini').value).slice(0, 4) || 'XX'; await kvSet('cfg', CFG); toast('Iniciales guardadas: ' + CFG.ini); };
+}
+
+/* ======================= ÁREAS (SEDE) Y COMISIONES ======================= */
+async function listaSes(modo) {
+  setModo(modo); const sede = modo === 'S';
+  cab(sede ? 'Modo Sede' : 'Modo Comisión', sede ? 'Elige o crea el área' : 'Elige o crea la comisión', true);
+  const ses = (await allOf('ses')).filter(s => s.modo === modo).sort((a, b) => b.t - a.t);
+  const regs = await allOf('regs');
+  const cnt = id => regs.filter(r => r.ses === id).length;
+  $('#app').innerHTML = `<button class="btn" id="nv">+ ${sede ? 'Nueva área' : 'Nueva comisión'}</button>
+  <div class="card list" style="margin-top:12px">${ses.length ? ses.map(s => `<button class="res" data-id="${esc(s.id)}"><b>${esc(s.nombre)}</b><br><span class="mut">${esc(s.lugar ? s.lugar + ' · ' : '')}${esc(s.inicio)} · ${cnt(s.id)} registrados${s.cerrada ? ' · cerrada' : ''}</span></button>`).join('') : `<p class="mut">Todavía no hay ${sede ? 'áreas' : 'comisiones'}.</p>`}</div>`;
+  $('#nv').onclick = async () => {
+    const h = sede ? `<h3>Nueva área</h3><label>Nombre del área u oficina</label><input placeholder="Ej.: DIGEPROFIN – 2° piso">`
+      : `<h3>Nueva comisión</h3><label>Lugar (sede, DPA, ciudad)</label><input placeholder="Ej.: DPA Parachique – Piura"><label>Ambiente (opcional)</label><input placeholder="Ej.: Almacén, sala de máquinas">`;
+    const r = await dialog(h, [{ t: 'Cancelar', cls: 'sec', v: 0 }, { t: 'Crear', v: 1 }]);
+    if (!r.v || !r.inp[0].trim()) return;
+    const s = { id: 'S' + Date.now(), modo, nombre: r.inp[0].trim(), lugar: sede ? '' : (r.inp[1] || '').trim(), inicio: ahora(), t: Date.now(), noHall: [] };
+    if (!sede) { s.lugar = s.nombre; s.nombre = (r.inp[1] || '').trim() || s.nombre; }
+    await put('ses', s); SES = s; ir(trabajo, () => listaSes(modo));
+  };
+  document.querySelectorAll('[data-id]').forEach(b => b.onclick = async () => { SES = ses.find(s => s.id === b.dataset.id); ir(trabajo, () => listaSes(modo)); });
+}
+
+/* ======================= PANTALLA DE TRABAJO ======================= */
+async function trabajo() {
+  setModo(SES.modo); const sede = SES.modo === 'S';
+  cab(SES.nombre, (sede ? 'Área · ' : 'Comisión · ' + (SES.lugar !== SES.nombre ? SES.lugar + ' · ' : '')) + 'desde ' + SES.inicio, true);
+  const regs = (await allOf('regs')).filter(r => r.ses === SES.id).sort((a, b) => b.t - a.t);
+  const con = regs.filter(r => r.tipo === 'con').length, sin = regs.length - con, bj = regs.filter(r => r.baja).length;
+  $('#app').innerHTML = `
+  <div class="card"><label for="q" style="margin-top:0">Pistolea o escribe: código patrimonial, inventario (ej. 3512-24), serie o placa</label>
+  <form class="search" id="qf"><input id="q" inputmode="text" autocomplete="off" autocapitalize="characters" enterkeyhint="search" placeholder="Código, inventario, serie, placa"><button>Buscar</button></form>
+  <div class="row"><button class="btn sec" id="cam">📷 Leer con cámara</button><button class="btn sec" id="sc">+ Sin código</button></div>
+  <div id="out"></div></div>
+  <div class="stat"><div><b>${con}</b>con código</div><div><b>${sin}</b>sin código</div><div><b>${bj}</b>de baja</div></div>
+  <div class="card list" style="margin-top:12px"><h2>Últimos registrados</h2>${regs.slice(0, 8).map(itemHTML).join('') || '<p class="mut">Aún no hay registros aquí.</p>'}
+  ${regs.length > 8 ? `<button class="btn sec" id="vt">Ver todos (${regs.length})</button>` : ''}</div>
+  <button class="btn sec" id="cs">${SES.cerrada ? 'Reabrir' : 'Cerrar'} ${sede ? 'área' : 'comisión'}</button>`;
+  thumbs();
+  const q = $('#q'); q.focus();
+  $('#qf').onsubmit = e => { e.preventDefault(); resultados(q.value); };
+  $('#cam').onclick = () => escanear(v => { q.value = v; resultados(v); });
+  $('#sc').onclick = () => ir(() => formSin(), trabajo);
+  if ($('#vt')) $('#vt').onclick = () => ir(() => registros(SES.id), trabajo);
+  $('#cs').onclick = async () => { SES.cerrada = !SES.cerrada; await put('ses', SES); toast(SES.cerrada ? 'Cerrada a las ' + ahora().slice(11) : 'Reabierta'); trabajo(); };
+}
+function itemHTML(r) {
+  const t = r.tipo === 'con' ? r.codigo : r.corr;
+  return `<div class="it" data-reg="${esc(r.id)}"><div class="th" data-th="${esc(r.id)}"></div><div class="tx"><b>${esc(t)}</b>${esc(r.desc)}<br>
+  <span class="tag">${r.tipo === 'con' ? 'con código' : 'sin código'}</span>${r.baja ? '<span class="tag b">de baja</span>' : ''}${r.exp ? '<span class="tag e">exportado</span>' : ''}<span class="mut">${esc(r.fecha.slice(11))}</span></div></div>`;
+}
+async function thumbs() {
+  for (const el of document.querySelectorAll('[data-th]')) {
+    const r = await tx('regs', 'readonly', s => req(s.get(el.dataset.th)));
+    if (r && r.mini && r.mini[0]) el.style.backgroundImage = `url(${URL.createObjectURL(r.mini[0])})`;
+  }
+}
+async function resultados(q) {
+  q = String(q || '').trim(); const out = $('#out');
+  if (q.length < 2) { out.innerHTML = ''; return; }
+  const r = buscar(q);
+  if (r.filas.length === 1) return ir(() => fichaCon(r.filas[0], q), trabajo);
+  if (r.filas.length > 1) {
+    out.innerHTML = `<p class="mut" style="margin-top:12px">${r.filas.length} bienes tienen "${esc(q)}". Elige el correcto:</p>` +
+      r.filas.map(i => { const x = B.rows[i]; return `<button class="res" data-f="${i}"><b>${esc(x[F.cod])}</b> · ${esc(x[F.desc])}<br><span class="mut">${esc([val(x[F.marca]), val(x[F.modelo]), val(x[F.serie])].filter(Boolean).join(' · '))} · ${esc(halladoPor(x, q))}</span></button>`; }).join('');
+    out.querySelectorAll('[data-f]').forEach(b => b.onclick = () => ir(() => fichaCon(+b.dataset.f, q), trabajo));
+    return;
+  }
+  if (r.bajas.length) {
+    out.innerHTML = r.bajas.map(i => bajaHTML(B.bajas[i])).join('') + `<button class="btn" id="rb">Registrar como bien de baja encontrado</button>`;
+    $('#rb').onclick = () => ir(() => formSin({ etiqueta: q, baja: B.bajas[r.bajas[0]] }), trabajo);
+    return;
+  }
+  if (!SES.noHall.some(x => x.k === q)) { SES.noHall.push({ k: q, f: ahora() }); await put('ses', SES); }
+  out.innerHTML = `<div class="alert warn" style="margin-top:12px"><h3>No está en la base</h3>"${esc(q)}" no aparece como código, inventario, serie ni placa. Revisa que esté bien escrito.</div>
+  <button class="btn" id="rs">Registrar como sin código (posible sobrante)</button>`;
+  $('#rs').onclick = () => ir(() => formSin({ etiqueta: q }), trabajo);
+}
+function bajaHTML(b) {
+  return `<div class="alert" style="margin-top:12px"><h3>⚠ BIEN DADO DE BAJA</h3><b>${esc(b[0])}</b> · ${esc(b[1])}<br>${esc([val(b[2]), val(b[3])].filter(Boolean).join(' · '))}${val(b[4]) ? ' · serie ' + esc(b[4]) : ''}<br>
+  Resolución: <b>${esc(b[5])}</b> del ${esc(b[6])}<br>Causal: ${esc(b[7])}<br><small>Se inventaría igual, como "de baja – por regularizar". Verificar en SIGA.</small></div>`;
+}
+
+/* ======================= FICHA CON CÓDIGO ======================= */
+async function fichaCon(i, q) {
+  const r = B.rows[i]; const cod = r[F.cod];
+  cab(cod, SES.nombre, true);
+  const previo = (await allOf('regs')).find(x => x.codigo === cod);
+  const bj = bajaDe(cod);
+  const st = { ubic: null, usu: null, estado: null, sit: null, fotos: [], mini: [] };
+  const inv = INV_COLS.slice(0, 2).map(([c, t]) => `<dt>${t[0].toUpperCase() + t.slice(1)}</dt><dd>${esc(val(r[c]) || '—')}</dd>`).join('');
+  $('#app').innerHTML = `
+  ${previo ? `<div class="alert warn"><h3>Ya fue inventariado</h3>${esc(previo.fecha)} en ${esc(previo.sesNom)}. Si lo guardas otra vez quedará repetido.</div>` : ''}
+  ${bj ? bajaHTML(bj) : ''}
+  <div class="card"><span class="badge">Hallado por: ${esc(halladoPor(r, q))}</span>
+  <h2>${esc(r[F.desc])}</h2>
+  <dl class="kv"><dt>Código</dt><dd>${esc(cod)}</dd>${inv}<dt>Marca</dt><dd>${esc(val(r[F.marca]) || '—')}</dd><dt>Modelo</dt><dd>${esc(val(r[F.modelo]) || '—')}</dd><dt>Serie</dt><dd>${esc(val(r[F.serie]) || '—')}</dd>${val(r[F.placa]) ? `<dt>Placa</dt><dd>${esc(r[F.placa])}</dd>` : ''}<dt>Color</dt><dd>${esc(val(r[F.color]) || '—')}</dd><dt>Dependencia</dt><dd>${esc(r[F.dep])}</dd><dt>Responsable</dt><dd>${esc(r[F.resp])}</dd></dl>
+  <div class="cmp"><b>Solo compara</b>
+   <div style="margin-top:8px"><div class="siga">Ubicación SIGA: <b>${esc(val(r[F.ubic]) || '—')}</b></div><div class="chips" data-g="ubic"><button class="chip okc" data-v="1">Coincide</button><button class="chip badc" data-v="0">No coincide</button></div>
+   <input id="ubicR" class="hidden" style="margin-top:8px" placeholder="¿Dónde está realmente?"></div>
+   <div style="margin-top:12px"><div class="siga">Usuario (quién lo usa) SIGA: <b>${esc(val(r[F.usuario]) || '—')}</b></div><div class="chips" data-g="usu"><button class="chip okc" data-v="1">Coincide</button><button class="chip badc" data-v="0">No coincide</button></div>
+   <input id="usuR" class="hidden" style="margin-top:8px" placeholder="¿Quién lo usa realmente?"></div>
+   <div style="margin-top:12px"><div class="siga">Estado SIGA: <b>${esc(r[F.estado] || '—')}</b> · ¿cómo lo encuentras?</div><div class="chips" data-g="estado">${ESTADOS.map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div></div>
+   ${bj ? `<div style="margin-top:12px"><div class="siga">Situación del bien de baja</div><div class="chips" data-g="sit">${['Se sigue usando', 'Guardado', 'Para retirar'].map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div></div>` : ''}
+  </div></div>
+  <div class="card"><b>Fotos</b> <span class="mut" id="fc">0/${MIN_FOTOS} obligatorias</span><div class="fotos" id="fg"></div>
+  <label for="ob">Observación</label><textarea id="ob" placeholder="Lo que se ve: daños, falta etiqueta, etc."></textarea>
+  <label for="no">Nota (opcional)</label><textarea id="no" placeholder="Recordatorio para la oficina"></textarea>
+  <button class="btn" id="gs" disabled>Guardar y siguiente</button></div>`;
+  chipsGrupo(st, () => { $('#ubicR').classList.toggle('hidden', st.ubic !== '0'); $('#usuR').classList.toggle('hidden', st.usu !== '0'); valida(); });
+  const valida = () => {
+    const ok = st.fotos.length >= MIN_FOTOS && st.ubic !== null && st.usu !== null && st.estado && (!bj || st.sit);
+    $('#gs').disabled = !ok; $('#fc').textContent = st.fotos.length + '/' + MIN_FOTOS + ' obligatorias';
+  };
+  galeria(st, valida);
+  $('#gs').onclick = async () => {
+    $('#gs').disabled = true; CFG.n++; await kvSet('cfg', CFG);
+    const reg = { id: CFG.ini + '-' + pad(CFG.n, 4) + '-' + Date.now().toString(36), n: CFG.n, t: Date.now(), fecha: ahora(), ses: SES.id, sesNom: SES.nombre, lugar: SES.lugar || '', modo: SES.modo, tipo: 'con', inv: CFG.ini,
+      codigo: cod, clave: q, hallado: halladoPor(r, q), desc: r[F.desc], marca: val(r[F.marca]), modelo: val(r[F.modelo]), serie: val(r[F.serie]), i25: val(r[F.i25]), i24: val(r[F.i24]), color: val(r[F.color]),
+      dep: r[F.dep], resp: r[F.resp], ubicS: val(r[F.ubic]), ubicOk: st.ubic === '1', ubicR: $('#ubicR').value.trim(), usuS: val(r[F.usuario]), usuOk: st.usu === '1', usuR: $('#usuR').value.trim(),
+      estS: r[F.estado], estado: st.estado, baja: bj ? { res: bj[5], fecha: bj[6], causal: bj[7], sit: st.sit } : null, obs: $('#ob').value.trim(), nota: $('#no').value.trim(), fotos: st.fotos, mini: st.mini };
+    await put('regs', reg); toast('Guardado ✔ ' + cod); pila.pop(); trabajo();
+  };
+}
+function chipsGrupo(st, cb) {
+  document.querySelectorAll('[data-g]').forEach(g => g.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+    g.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); c.classList.add('on'); st[g.dataset.g] = c.dataset.v; cb();
+  }));
+}
+
+/* ======================= FOTOS ======================= */
+async function achicar(file, max, q) {
+  let img; try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); }
+  const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(res, 'image/jpeg', q));
+}
+function galeria(st, cb) {
+  const g = $('#fg');
+  const pinta = () => {
+    g.innerHTML = st.mini.map((m, i) => `<div class="ph" style="background-image:url(${URL.createObjectURL(m)})"><button data-x="${i}" aria-label="Quitar foto">×</button></div>`).join('') + (st.fotos.length < MAX_FOTOS ? '<button class="add" id="fa">+ Foto</button>' : '');
+    g.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { st.fotos.splice(+b.dataset.x, 1); st.mini.splice(+b.dataset.x, 1); pinta(); cb(); });
+    const a = $('#fa'); if (a) a.onclick = () => { const f = $('#fileIn'); f.value = ''; f.onchange = async () => { const x = f.files[0]; if (!x) return; toast('Procesando foto…', 1200); st.fotos.push(await achicar(x, 1280, .72)); st.mini.push(await achicar(x, 320, .7)); pinta(); cb(); }; f.click(); };
+  };
+  pinta();
+}
+
+/* ======================= SIN CÓDIGO ======================= */
+async function formSin(pre = {}) {
+  cab('Registrar sin código', SES.nombre, true);
+  const corr = CFG.ini + '-' + SES.modo + '-' + pad((CFG.corr[SES.modo] || 0) + 1, 3);
+  const st = { estado: null, sit: null, fotos: [], mini: [], color: new Set() };
+  const bj = pre.baja;
+  $('#app').innerHTML = `${bj ? bajaHTML(bj) : ''}
+  <div class="card"><span class="badge">Correlativo ${esc(corr)}</span>
+  <label for="et">Código o etiqueta que tiene (si tiene)</label><input id="et" value="${esc(pre.etiqueta || '')}" placeholder="Ej.: inventario antiguo, etiqueta vieja">
+  <label for="de">Descripción *</label><input id="de" value="${esc(bj ? bj[1] : '')}" placeholder="Ej.: LAPTOP, SILLA GIRATORIA, CPU" autocapitalize="characters">
+  <div class="row"><div><label for="ma">Marca</label><input id="ma" value="${esc(bj ? val(bj[2]) : '')}" autocapitalize="characters"></div><div><label for="mo">Modelo</label><input id="mo" value="${esc(bj ? val(bj[3]) : '')}" autocapitalize="characters"></div></div>
+  <label for="se">Serie</label><div class="search"><input id="se" value="${esc(bj ? val(bj[4]) : '')}" autocapitalize="characters" style="font-size:17px;font-weight:400"><button id="ss" type="button" style="width:56px">S/S</button><button id="sk" type="button" style="width:56px">📷</button></div>
+  <p class="mut" style="margin:4px 0 0">Laptops, CPUs, monitores y equipos: poner la serie. Si no tiene, toca S/S.</p>
+  <label>Color</label><div class="chips" id="co">${COLORES.map(c => `<button class="chip" data-c="${c}">${c}</button>`).join('')}</div>
+  <label for="me">Medidas (escribe como quieras)</label><input id="me" placeholder="Ej.: 45 x 50 x 70 cm">
+  <label>Estado *</label><div class="chips" data-g="estado">${ESTADOS.map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div>
+  ${bj ? `<label>Situación del bien de baja *</label><div class="chips" data-g="sit">${['Se sigue usando', 'Guardado', 'Para retirar'].map(e => `<button class="chip" data-v="${e}">${e}</button>`).join('')}</div>` : ''}
+  </div>
+  <div class="card"><b>Fotos</b> <span class="mut" id="fc">0/${MIN_FOTOS} obligatorias</span><div class="fotos" id="fg"></div>
+  <label for="ob">Observación</label><textarea id="ob"></textarea><label for="no">Nota (opcional)</label><textarea id="no"></textarea>
+  <button class="btn" id="gs" disabled>Guardar</button></div>`;
+  const valida = () => { const ok = $('#de').value.trim() && st.estado && st.fotos.length >= MIN_FOTOS && (!bj || st.sit); $('#gs').disabled = !ok; $('#fc').textContent = st.fotos.length + '/' + MIN_FOTOS + ' obligatorias'; };
+  chipsGrupo(st, valida); galeria(st, valida); $('#de').oninput = valida;
+  $('#co').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { b.classList.toggle('on'); b.classList.contains('on') ? st.color.add(b.dataset.c) : st.color.delete(b.dataset.c); });
+  $('#ss').onclick = () => { $('#se').value = 'S/S'; };
+  $('#sk').onclick = () => escanear(v => { $('#se').value = v; });
+  $('#gs').onclick = async () => {
+    $('#gs').disabled = true; CFG.corr[SES.modo] = (CFG.corr[SES.modo] || 0) + 1; CFG.n++; await kvSet('cfg', CFG);
+    const c2 = CFG.ini + '-' + SES.modo + '-' + pad(CFG.corr[SES.modo], 3);
+    const reg = { id: c2 + '-' + Date.now().toString(36), n: CFG.n, t: Date.now(), fecha: ahora(), ses: SES.id, sesNom: SES.nombre, lugar: SES.lugar || '', modo: SES.modo, tipo: 'sin', inv: CFG.ini, corr: c2,
+      etiqueta: $('#et').value.trim(), desc: $('#de').value.trim().toUpperCase(), marca: $('#ma').value.trim().toUpperCase(), modelo: $('#mo').value.trim().toUpperCase(), serie: $('#se').value.trim().toUpperCase(),
+      color: [...st.color].join(', '), medidas: $('#me').value.trim(), estado: st.estado, baja: bj ? { cod: bj[0], res: bj[5], fecha: bj[6], causal: bj[7], sit: st.sit } : null,
+      obs: $('#ob').value.trim(), nota: $('#no').value.trim(), fotos: st.fotos, mini: st.mini };
+    await put('regs', reg); toast('Guardado ✔ ' + c2); pila.pop(); trabajo();
+  };
+}
+
+/* ======================= LECTOR CON CÁMARA ======================= */
+let stream, scanOn = false;
+async function escanear(cb) {
+  if (!('BarcodeDetector' in window)) { toast('Este celular no lee códigos con la cámara. Usa la pistola o escribe el código.', 4000); return; }
+  const fmts = (await BarcodeDetector.getSupportedFormats()).filter(f => ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'itf', 'codabar', 'qr_code', 'upc_a'].includes(f));
+  const det = new BarcodeDetector({ formats: fmts });
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch (e) { toast('No se pudo abrir la cámara: revisa el permiso.', 4000); return; }
+  const v = $('#sv'); v.srcObject = stream; await v.play(); $('#scan').classList.remove('hidden'); scanOn = true;
+  const fin = val => { scanOn = false; stream.getTracks().forEach(t => t.stop()); $('#scan').classList.add('hidden'); if (val) { navigator.vibrate && navigator.vibrate(80); cb(val); } };
+  $('#sx').onclick = () => fin(null);
+  const loop = async () => { if (!scanOn) return; try { const c = await det.detect(v); if (c.length) return fin(c[0].rawValue.trim()); } catch (e) {} requestAnimationFrame(loop); };
+  loop();
+}
+
+/* ======================= REGISTROS ======================= */
+async function registros(filtro) {
+  setModo('S'); cab('Registros', 'Revisar, exportar y limpiar', true);
+  const ses = (await allOf('ses')).sort((a, b) => b.t - a.t);
+  let regs = (await allOf('regs')).sort((a, b) => b.t - a.t);
+  const f = filtro || 'todas';
+  const vis = f === 'todas' ? regs : regs.filter(r => r.ses === f);
+  $('#app').innerHTML = `<div class="chips" style="margin-bottom:12px"><button class="chip ${f === 'todas' ? 'on' : ''}" data-s="todas">Todas (${regs.length})</button>${ses.map(s => `<button class="chip ${f === s.id ? 'on' : ''}" data-s="${esc(s.id)}">${s.modo === 'C' ? '✈ ' : ''}${esc(s.nombre)} (${regs.filter(r => r.ses === s.id).length})</button>`).join('')}</div>
+  <button class="btn" id="ex" ${vis.length ? '' : 'disabled'}>Exportar ${f === 'todas' ? 'todo' : 'esta área'}: Excel con fotos + informe Word (.zip)</button>
+  <div id="exp" class="hidden"><p class="mut" id="ext"></p><div class="prog"><i id="exi"></i></div></div>
+  <div class="card list" style="margin-top:12px">${vis.map(itemHTML).join('') || '<p class="mut">No hay registros.</p>'}</div>
+  ${regs.some(r => r.exp) ? `<button class="btn red" id="bx">Borrar del celular lo ya exportado</button>` : ''}`;
+  thumbs();
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => registros(b.dataset.s));
+  document.querySelectorAll('[data-reg]').forEach(b => b.onclick = () => verReg(b.dataset.reg, f));
+  $('#ex').onclick = () => exportar(vis, f === 'todas' ? 'TODO' : (ses.find(s => s.id === f) || {}).nombre, f);
+  if ($('#bx')) $('#bx').onclick = async () => {
+    const n = regs.filter(r => r.exp).length;
+    if (!await confirmar('Borrar lo exportado', `Se borrarán ${n} registro(s) ya exportados y sus fotos de este celular. Asegúrate de tener el .zip guardado. No se puede deshacer.`, 'Borrar', 'red')) return;
+    for (const r of regs.filter(r => r.exp)) await del('regs', r.id);
+    toast('Borrados ' + n + ' registros'); registros(f);
+  };
+}
+async function verReg(id, f) {
+  const r = await tx('regs', 'readonly', s => req(s.get(id))); if (!r) return;
+  const fot = r.mini.map(m => `<img src="${URL.createObjectURL(m)}" style="width:31%;border-radius:8px;margin:1%" alt="">`).join('');
+  const lin = (t, v) => v ? `<dt>${t}</dt><dd>${esc(v)}</dd>` : '';
+  const d = await dialog(`<h3>${esc(r.tipo === 'con' ? r.codigo : r.corr)}</h3><div>${fot}</div><dl class="kv">${lin('Descripción', r.desc)}${lin('Marca', r.marca)}${lin('Modelo', r.modelo)}${lin('Serie', r.serie)}${lin('Lugar', r.sesNom)}${lin('Fecha', r.fecha)}${lin('Estado', r.estado)}${r.tipo === 'con' ? lin('Ubicación', r.ubicOk ? 'Coincide' : 'No coincide ' + (r.ubicR ? '→ ' + r.ubicR : '')) + lin('Usuario', r.usuOk ? 'Coincide' : 'No coincide ' + (r.usuR ? '→ ' + r.usuR : '')) : lin('Etiqueta', r.etiqueta) + lin('Color', r.color) + lin('Medidas', r.medidas)}${lin('Baja', r.baja ? r.baja.res + ' · ' + r.baja.sit : '')}${lin('Observación', r.obs)}${lin('Nota', r.nota)}</dl>`,
+    [{ t: 'Borrar', cls: 'red', v: 'del' }, { t: 'Cerrar', v: 0 }]);
+  if (d.v === 'del' && await confirmar('Borrar registro', 'Se borrará este registro y sus fotos del celular. No se puede deshacer.', 'Borrar', 'red')) { await del('regs', id); toast('Registro borrado'); registros(f); }
+}
+
+/* ======================= EXPORTAR (.zip con Excel, Word y fotos) ======================= */
+function cargarLib(nombre) {
+  if (window[nombre]) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = LIBS[nombre]; s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + nombre + '. Abre la app una vez con internet para guardarla.')); document.head.appendChild(s); });
+}
+const buf = b => b.arrayBuffer();
+async function exportar(regs, nombre, filtro) {
+  const p = (t, n) => { $('#exp').classList.remove('hidden'); $('#ext').textContent = t; $('#exi').style.width = n + '%'; };
+  $('#ex').disabled = true;
+  try {
+    p('Preparando…', 3); await cargarLib('JSZip'); await cargarLib('ExcelJS'); await cargarLib('docx');
+    regs = [...regs].sort((a, b) => a.t - b.t);
+    const ses = await allOf('ses'); const sesDe = id => ses.find(s => s.id === id) || {};
+    const con = regs.filter(r => r.tipo === 'con'), sin = regs.filter(r => r.tipo === 'sin'), bj = regs.filter(r => r.baja);
+    const fname = r => (r.tipo === 'con' ? r.codigo : r.corr).replace(/[^\w\-]/g, '_');
+    /* ---------- Excel ---------- */
+    p('Armando el Excel…', 10);
+    const wb = new ExcelJS.Workbook(); wb.creator = 'Inventario FPEG'; wb.created = new Date();
+    const H = { font: { bold: true, color: { argb: 'FFFFFFFF' } }, fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B5D5E' } }, alignment: { vertical: 'middle', wrapText: true } };
+    const hoja = (n, cols, filas) => { const ws = wb.addWorksheet(n, { views: [{ state: 'frozen', ySplit: 1 }] }); ws.columns = cols.map(([h, w]) => ({ header: h, width: w })); ws.getRow(1).eachCell(c => Object.assign(c, { style: H })); ws.getRow(1).height = 30; filas.forEach(f => { const rw = ws.addRow(f); rw.alignment = { vertical: 'top', wrapText: true }; }); ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } }; return ws; };
+    const lugar = r => (r.modo === 'C' ? 'Comisión' : 'Sede');
+    // RESUMEN
+    const rs = wb.addWorksheet('RESUMEN'); rs.columns = [{ width: 34 }, { width: 22 }, { width: 14 }, { width: 14 }, { width: 12 }, { width: 10 }, { width: 10 }];
+    rs.addRow(['INVENTARIO FPEG – RESUMEN']).font = { bold: true, size: 15, color: { argb: 'FF0B5D5E' } };
+    rs.addRow(['Exportado', ahora()]); rs.addRow(['Inventariador', (CFG.nombre || '') + ' (' + CFG.ini + ')']); rs.addRow(['Base del SIGA usada', B.fecha + ' · ' + (B.corte || '')]); rs.addRow(['Alcance', nombre]); rs.addRow([]);
+    const hr = rs.addRow(['Área / comisión', 'Modo', 'Con código', 'Sin código', 'De baja', 'Total', 'Fotos']); hr.eachCell(c => Object.assign(c, { style: H }));
+    const sids = [...new Set(regs.map(r => r.ses))];
+    sids.forEach(id => { const x = regs.filter(r => r.ses === id), s = sesDe(id); rs.addRow([s.nombre + (s.lugar && s.lugar !== s.nombre ? ' – ' + s.lugar : ''), s.modo === 'C' ? 'Comisión' : 'Sede', x.filter(r => r.tipo === 'con').length, x.filter(r => r.tipo === 'sin').length, x.filter(r => r.baja).length, x.length, x.reduce((a, r) => a + r.fotos.length, 0)]); });
+    const tr = rs.addRow(['TOTAL', '', con.length, sin.length, bj.length, regs.length, regs.reduce((a, r) => a + r.fotos.length, 0)]); tr.font = { bold: true };
+    hoja('CON CÓDIGO', [['N°', 6], ['Fecha y hora', 16], ['Modo', 10], ['Área / lugar', 24], ['Código patrimonial', 16], ['Hallado por', 18], ['Clave buscada', 14], ['Descripción', 30], ['Marca', 14], ['Modelo', 14], ['Serie', 16], ['Inv. 2025', 11], ['Inv. 2024', 11], ['Ubicación SIGA', 16], ['¿Ubicación coincide?', 12], ['Ubicación real', 18], ['Usuario SIGA', 24], ['¿Usuario coincide?', 12], ['Usuario real', 22], ['Estado SIGA', 10], ['Estado encontrado', 11], ['N° fotos', 8], ['Observación', 30], ['Nota', 24]],
+      con.map((r, i) => [i + 1, r.fecha, lugar(r), r.sesNom, r.codigo, r.hallado, r.clave, r.desc, r.marca, r.modelo, r.serie, r.i25, r.i24, r.ubicS, r.ubicOk ? 'SÍ' : 'NO', r.ubicR, r.usuS, r.usuOk ? 'SÍ' : 'NO', r.usuR, r.estS, r.estado, r.fotos.length, r.obs, r.nota]));
+    hoja('SIN CÓDIGO', [['N°', 6], ['Correlativo', 13], ['Fecha y hora', 16], ['Modo', 10], ['Área / lugar', 24], ['Etiqueta encontrada', 16], ['Descripción', 30], ['Marca', 14], ['Modelo', 14], ['Serie', 16], ['Color', 14], ['Medidas', 16], ['Estado', 10], ['N° fotos', 8], ['Observación', 30], ['Nota', 24]],
+      sin.map((r, i) => [i + 1, r.corr, r.fecha, lugar(r), r.sesNom + (r.lugar && r.lugar !== r.sesNom ? ' – ' + r.lugar : ''), r.etiqueta, r.desc, r.marca, r.modelo, r.serie, r.color, r.medidas, r.estado, r.fotos.length, r.obs, r.nota]));
+    hoja('DE BAJA – POR REGULARIZAR', [['N°', 6], ['Código / correlativo', 16], ['Descripción', 30], ['Serie', 16], ['Resolución de baja', 24], ['Fecha resolución', 12], ['Causal', 24], ['Situación encontrada', 16], ['Área / lugar', 24], ['Estado', 10], ['Observación', 30], ['Nota', 24]],
+      bj.map((r, i) => [i + 1, r.tipo === 'con' ? r.codigo : r.corr + (r.baja.cod ? ' (' + r.baja.cod + ')' : ''), r.desc, r.serie, r.baja.res, r.baja.fecha, r.baja.causal, r.baja.sit, r.sesNom, r.estado, r.obs, r.nota]));
+    const nh = []; sids.forEach(id => (sesDe(id).noHall || []).forEach(x => nh.push([x.k, x.f, sesDe(id).nombre, sin.some(r => r.etiqueta === x.k) ? 'Registrado como sin código' : 'No registrado'])));
+    hoja('NO ESTÁN EN LA BASE', [['Clave buscada', 20], ['Fecha y hora', 16], ['Área / lugar', 26], ['¿Qué se hizo?', 26]], nh);
+    hoja('OBSERVACIONES Y NOTAS', [['Código / correlativo', 18], ['Descripción', 30], ['Área / lugar', 24], ['Observación', 44], ['Nota', 36]],
+      regs.filter(r => r.obs || r.nota).map(r => [r.tipo === 'con' ? r.codigo : r.corr, r.desc, r.sesNom, r.obs, r.nota]));
+    // FOTOS (miniaturas dentro del Excel; las fotos grandes van en la carpeta /fotos)
+    const wf = hoja('FOTOS', [['Código / correlativo', 18], ['Descripción', 26], ['Archivos', 30], ['Foto 1', 22], ['Foto 2', 22], ['Foto 3', 22]], []);
+    for (let i = 0; i < regs.length; i++) {
+      const r = regs[i]; const rw = wf.addRow([r.tipo === 'con' ? r.codigo : r.corr, r.desc, r.fotos.map((_, k) => 'fotos/' + fname(r) + '_' + (k + 1) + '.jpg').join('\n')]);
+      rw.height = 120; rw.alignment = { vertical: 'top', wrapText: true };
+      for (let k = 0; k < Math.min(3, r.mini.length); k++) { const id = wb.addImage({ buffer: await buf(r.mini[k]), extension: 'jpeg' }); wf.addImage(id, { tl: { col: 3 + k + .05, row: rw.number - 1 + .05 }, ext: { width: 150, height: 150 } }); }
+      if (i % 10 === 0) p('Excel: fotos ' + (i + 1) + ' de ' + regs.length, 10 + 30 * i / regs.length);
+    }
+    const xls = await wb.xlsx.writeBuffer();
+    /* ---------- Word ---------- */
+    p('Armando el informe Word…', 45);
+    const D = window.docx; const kids = [];
+    kids.push(new D.Paragraph({ children: [new D.TextRun({ text: 'INFORME DE INVENTARIO – FONDEPES', bold: true, size: 30, color: '0B5D5E' })] }));
+    kids.push(new D.Paragraph({ children: [new D.TextRun({ text: `Alcance: ${nombre} · Exportado: ${ahora()} · Inventariador: ${CFG.nombre || ''} (${CFG.ini}) · Base SIGA: ${B.fecha}`, size: 18, color: '555555' })] }));
+    kids.push(new D.Paragraph({ children: [new D.TextRun({ text: `Total: ${regs.length} bienes (${con.length} con código, ${sin.length} sin código, ${bj.length} de baja).`, size: 20 })], spacing: { after: 200 } }));
+    const celda = (txt, b) => new D.Paragraph({ children: [new D.TextRun({ text: txt || '—', bold: !!b, size: 18 })] });
+    for (let i = 0; i < regs.length; i++) {
+      const r = regs[i];
+      kids.push(new D.Paragraph({ children: [new D.TextRun({ text: `${i + 1}. ${r.tipo === 'con' ? r.codigo : r.corr} – ${r.desc}`, bold: true, size: 24 })], spacing: { before: 240, after: 80 }, keepNext: true }));
+      const imgs = []; for (let k = 0; k < Math.min(2, r.fotos.length); k++) imgs.push(new D.Paragraph({ children: [new D.ImageRun({ data: await buf(r.mini[k]), transformation: { width: 170, height: 170 } })] }));
+      const datos = [celda('Ubicación / lugar: ' + r.sesNom + (r.lugar && r.lugar !== r.sesNom ? ' – ' + r.lugar : ''), true)];
+      if (r.tipo === 'con') { datos.push(celda('Ubicación SIGA: ' + (r.ubicS || '—') + (r.ubicOk ? ' (coincide)' : ' → real: ' + (r.ubicR || 'no coincide')))); datos.push(celda('Usuario SIGA: ' + (r.usuS || '—') + (r.usuOk ? ' (coincide)' : ' → real: ' + (r.usuR || 'no coincide')))); }
+      else { datos.push(celda('Etiqueta encontrada: ' + (r.etiqueta || '—'))); datos.push(celda('Color: ' + (r.color || '—') + ' · Medidas: ' + (r.medidas || '—'))); }
+      datos.push(celda('Marca / modelo / serie: ' + [r.marca, r.modelo, r.serie].map(x => x || '—').join(' / ')));
+      datos.push(celda('Estado: ' + r.estado + (r.estS ? ' (SIGA: ' + r.estS + ')' : '')));
+      if (r.baja) datos.push(celda('DE BAJA: ' + r.baja.res + ' del ' + r.baja.fecha + ' · ' + r.baja.sit, true));
+      if (r.obs) datos.push(celda('Observación: ' + r.obs)); if (r.nota) datos.push(celda('Nota: ' + r.nota));
+      datos.push(celda('Fecha: ' + r.fecha + ' · ' + r.fotos.length + ' fotos'));
+      kids.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, rows: [new D.TableRow({ cantSplit: true, children: [new D.TableCell({ width: { size: 55, type: D.WidthType.PERCENTAGE }, children: imgs.length ? imgs : [celda('Sin foto')] }), new D.TableCell({ width: { size: 45, type: D.WidthType.PERCENTAGE }, children: datos })] })] }));
+      if (i % 10 === 0) p('Word: ' + (i + 1) + ' de ' + regs.length, 45 + 30 * i / regs.length);
+    }
+    const doc = new D.Document({ creator: 'Inventario FPEG', sections: [{ properties: { page: { margin: { top: 900, bottom: 900, left: 900, right: 900 } } }, children: kids }] });
+    const word = await D.Packer.toBlob(doc);
+    /* ---------- ZIP ---------- */
+    p('Juntando todo en el .zip…', 80);
+    const z = new JSZip(); const tag = CFG.ini + '_' + hoyArch();
+    z.file(`Inventario_FPEG_${tag}.xlsx`, xls); z.file(`Informe_FPEG_${tag}.docx`, word);
+    regs.forEach(r => r.fotos.forEach((f, k) => z.file(`fotos/${fname(r)}_${k + 1}.jpg`, f)));
+    const zip = await z.generateAsync({ type: 'blob' }, m => p('Comprimiendo… ' + Math.round(m.percent) + '%', 80 + m.percent * .18));
+    const nom = `Inventario_FPEG_${tag}.zip`;
+    const file = new File([zip], nom, { type: 'application/zip' });
+    // Descarga; en iPhone se ofrece también "Compartir" (guardar en Archivos, WhatsApp, correo)
+    const a = document.createElement('a'); a.href = URL.createObjectURL(zip); a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+    for (const r of regs) { r.exp = ahora(); await put('regs', r); }
+    p('Listo: ' + nom + ' (' + (zip.size / 1048576).toFixed(1) + ' MB)', 100);
+    const pc = await dialog(`<h3>Exportado ✔</h3><p><b>${esc(nom)}</b><br>${(zip.size / 1048576).toFixed(1)} MB · ${regs.length} bienes.</p><p class="mut">Si no ves la descarga, toca <b>Compartir</b> para guardarlo en Archivos o enviarlo.</p>`,
+      [{ t: 'Compartir', cls: 'sec', v: 's' }, { t: 'Listo', v: 0 }]);
+    if (pc.v === 's') { try { if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: nom }); else toast('Este celular no permite compartir archivos; usa la descarga.'); } catch (e) {} }
+    registros(filtro);
+  } catch (e) { p('⚠ ' + e.message, 0); $('#ex').disabled = false; }
+}
+
+/* ======================= ARRANQUE ======================= */
+(async () => {
+  try { await abrirDB(); } catch (e) { $('#app').innerHTML = '<div class="card"><h2>No se pudo abrir el almacenamiento</h2><p>Usa Chrome (Android) o Safari (iPhone) en modo normal, no incógnito.</p></div>'; return; }
+  CFG = Object.assign(CFG, await kvGet('cfg') || {});
+  B = await kvGet('base');
+  if (!B) return pantallaLogin(false);
+  indexar(); inicio();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
